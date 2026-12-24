@@ -1,0 +1,5 @@
+{
+"safari-tabs": {"title": "List the open Safari tabs", "words": "browser pages websites", "inputs": {}, "steps": [{"do": "ask_app", "read": "safari-tabs"}], "check": "the app answers the request, or the result says why not", "undo": "nothing to undo", "risk": "read", "needs": ["automation"], "tested": "27.4"},
+"safari-page": {"title": "Read the page in front in Safari", "words": "browser website text article", "inputs": {}, "steps": [{"do": "ask_app", "read": "safari-page"}], "check": "the app answers the request, or the result says why not", "undo": "nothing to undo", "risk": "read", "needs": ["automation"], "tested": "27.4"},
+"open-web-page": {"title": "Open a web page in a new Safari tab", "words": "browser website link url address", "inputs": {"address": {"kind": "text"}}, "steps": [{"do": "make_item", "item": "tab", "arguments": ["{address}"]}], "check": "Safari reports the new tab", "undo": "undo with the change id in the result", "risk": "reversible", "needs": ["automation"], "tested": null}
+}

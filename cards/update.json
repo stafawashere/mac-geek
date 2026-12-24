@@ -1,0 +1,14 @@
+{
+   "title": "Update macOS or apps",
+   "first": "Back up first and check free space. Then open System Settings, General, Software Update.",
+   "next": [
+      "Check that the apps you cannot do without support the new version, especially before a major upgrade.",
+      "Plug in power, pick a time when you do not need the Mac, and do not close the lid during the install.",
+      "Update apps from the App Store or the maker's own updater."
+   ],
+   "check": "Software Update says you are up to date, and your most important app opens.",
+   "stop": "Wait if you have no backup or have work due soon. On a managed Mac, follow the administrator.",
+   "source": "https://support.apple.com/108382",
+   "reviewed": "2026-12-21",
+   "os": "27"
+}

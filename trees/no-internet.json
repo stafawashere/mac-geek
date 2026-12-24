@@ -1,0 +1,16 @@
+{"words": "internet wifi online offline network connection website websites", "start": "route", "nodes": {
+ "route": {"test": {"area": "network", "depth": "glance"}, "branches": [{"fact": "default_route", "equals": "none", "go": "not-connected"}, {"fact": "vpn", "equals": "connected", "go": "ask-vpn"}, {"fact": "proxy", "equals": "on", "go": "proxy-set"}], "otherwise": "lookup", "unread": "ask-others"},
+ "lookup": {"test": {"area": "network", "depth": "trace"}, "branches": [{"fact": "name_lookup", "equals": "answered", "go": "ask-page"}, {"fact": "router_answers_of_4", "equals": 0, "go": "router-silent"}], "otherwise": "dns-silent", "unread": "ask-others"},
+ "ask-vpn": {"ask": "Does it work after you disconnect the VPN?", "answers": {"yes": "vpn-fault", "no": "ask-others"}},
+ "ask-page": {"ask": "Did a sign-in page for this network appear, as in a hotel or cafe?", "answers": {"yes": "sign-in", "no": "one-site"}},
+ "ask-others": {"ask": "Do other devices work on the same network?", "answers": {"yes": "this-mac", "no": "router-restart"}},
+ "not-connected": {"advice": "The Mac has no way out. Turn Wi-Fi off and on, choose your network, or check the cable.", "guide": "wifi"},
+ "proxy-set": {"advice": "A proxy is set. If you do not use one, look in System Settings, Network, Details, Proxies.", "guide": "wifi", "stop": "On a work or school Mac, ask the person who manages it first."},
+ "router-silent": {"advice": "Neither the router nor the DNS server answered. Restart the router and wait two minutes.", "guide": "wifi"},
+ "dns-silent": {"advice": "The router answers but the DNS server did not, so the fault is past the router or in the DNS setting.", "guide": "wifi"},
+ "vpn-fault": {"advice": "The VPN is the cause. Update or reconnect it, or ask the people who run it.", "guide": "wifi"},
+ "sign-in": {"advice": "Finish the sign-in page first. Open any plain page in Safari if it went away.", "guide": "wifi"},
+ "one-site": {"advice": "A name lookup worked, so the connection reaches the DNS server. Try another site and another browser.", "guide": "browser"},
+ "this-mac": {"advice": "The fault is on this Mac. Restart it, then forget and rejoin the network.", "guide": "wifi", "stop": "Have the Wi-Fi password ready before you forget the network."},
+ "router-restart": {"advice": "The fault is the router or the provider. Restart the router, then ask the provider about an outage.", "guide": "wifi"}
+}}

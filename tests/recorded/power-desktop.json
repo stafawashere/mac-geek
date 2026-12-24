@@ -1,0 +1,22 @@
+{
+ "SPPowerDataType": [
+  {
+   "_name": "sppower_information",
+   "AC Power": {
+    "Current Power Source": "TRUE",
+    "Disk Sleep Timer": 10,
+    "Display Sleep Timer": 180,
+    "Hibernate Mode": 3,
+    "LowPowerMode": "No",
+    "PrioritizeNetworkReachabilityOverSleep": "No",
+    "Sleep On Power Button": "Yes",
+    "System Sleep Timer": 0,
+    "Wake On LAN": "Yes"
+   }
+  },
+  {
+   "_name": "sppower_hwconfig_information",
+   "sppower_ups_installed": "FALSE"
+  }
+ ]
+}

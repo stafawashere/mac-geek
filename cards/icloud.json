@@ -1,0 +1,15 @@
+{
+   "title": "Files in iCloud and on your Mac",
+   "first": "In Finder, open iCloud Drive and look at the cloud or download icons next to the files you care about.",
+   "next": [
+      "For offline use, Control-click the item and choose Keep Downloaded, then test it with Wi-Fi off.",
+      "To free local space, Control-click a fully uploaded item and choose Remove Download.",
+      "Dragging items out of iCloud Drive removes them from iCloud on every device. Copy instead if unsure.",
+      "If sync seems stuck, check the status, your iCloud storage and the connection. Check which devices share the folder."
+   ],
+   "check": "The file opens where you need it, online or offline.",
+   "stop": "Deleting is not the same as Remove Download. Keep a separate backup of anything you cannot replace.",
+   "source": "https://support.apple.com/guide/mac-help/mchl1a02d711/mac",
+   "reviewed": "2026-12-21",
+   "os": "27"
+}

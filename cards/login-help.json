@@ -1,0 +1,15 @@
+{
+   "title": "You cannot log in",
+   "first": "Check what is being asked for: your Mac password or your Apple Account. Look at Caps Lock and the keyboard language.",
+   "next": [
+      "Restart and try again. Click the question mark by the password field for a hint or reset choice.",
+      "After a few wrong tries, follow the reset message if one appears, using your recovery key or Apple Account.",
+      "Another administrator on this Mac can reset it in Users and Groups.",
+      "For a work or school Mac, ask the administrator."
+   ],
+   "check": "You can log in and open the files you need.",
+   "stop": "Never share a password or recovery key in chat. Do not erase the Mac to get in, and do not use bypass tools.",
+   "source": "https://support.apple.com/102633",
+   "reviewed": "2026-12-21",
+   "os": "27"
+}

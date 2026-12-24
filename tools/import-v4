@@ -1,0 +1,385 @@
+#!/bin/sh
+""":"
+# Finds a usable Python the way bin/mac-geek does, then runs the rest of this file with it.
+tools=${MAC_GEEK_XCODE_SELECT:-/usr/bin/xcode-select}
+search=${MAC_GEEK_PYTHON_SEARCH-/opt/homebrew/bin/python3 /usr/local/bin/python3 /Library/Frameworks/Python.framework/Versions/Current/bin/python3}
+developer=$("$tools" -p 2>/dev/null) || developer=
+
+for python in ${developer:+"$developer/usr/bin/python3"} $search; do
+   if [ -x "$python" ]; then
+      exec "$python" -X utf8 -I -S -B "$0" "$@"
+   fi
+done
+
+printf '%s\n' '{"reason":"No Python runtime was found. Nothing was imported.","status":"unsupported"}'
+exit 3
+":"""
+import collections
+import hashlib
+import json
+import os
+import re
+import sys
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.realpath(__file__))), "core"))
+import memory
+import registry
+from store import Refusal, Store, data_root
+
+SEALED = b"OMX1:"
+PHASES = ("baseline", "memory", "storage", "apps", "layout", "performance", "maintenance")
+NOTED = {"helped": "fixed", "neutral": "not-fixed", "worse": "worse", "blocked": None}
+TESTED = {"failed": "not-fixed", "worse": "worse"}
+SCOPES = ("global", "school", "work", "home", "travel", "focus", "meeting")
+SECTIONS = {"prefs": dict, "machine": dict, "runs": list, "events": list, "changes": list}
+USED = set(SECTIONS) | {"schema", "choices", "incidents"}
+UNCHANGED = " The old file was left unchanged."
+REASONS = {
+   "sealed": "The 4.3.0 profile is sealed, and only 4.3.0 can open it. In 4.3.0, run mac.py with --sealed --include-private inspect, "
+             "save what it prints as optimal-v1/profile.json in a new private folder, run chmod 600 on that file, "
+             "then run this again with --from and that folder. Delete the copy afterwards, because it is not sealed.",
+   "damaged": "The 4.3.0 profile is damaged, so nothing was copied from it. Restore it from a backup, or start fresh in 5.0.",
+   "unknown_schema": "The profile is not in the 4.3.0 format, so nothing was copied. Open it with the version that wrote it.",
+   "unsafe_data": "The 4.3.0 profile or its folder is linked, or others can read or change it, so it was not read. "
+                  "Put a private copy in optimal-v1/profile.json in a new folder, run chmod 600 on it, then use --from with that folder.",
+   "nothing_to_import": "No 4.3.0 profile was found there. If it is somewhere else, name its data folder with --from.",
+}
+
+
+class Damaged(Exception):
+   """The old profile holds something 4.3.0 did not write."""
+
+
+def refuse(status):
+   raise Refusal(status, REASONS[status] + ("" if status == "nothing_to_import" else UNCHANGED))
+
+
+def expect(*conditions):
+   if not all(conditions):
+      raise Damaged()
+
+
+def is_name(value, pattern="[a-z0-9-]{1,40}"):
+   return isinstance(value, str) and re.fullmatch(pattern, value) is not None
+
+
+def read_old(folder):
+   """Read the old profile without a lock, a write or a change of permissions."""
+   source = Store("profile.json", dict, os.path.join(os.path.realpath(folder), "optimal-v1"))
+   try:
+      with source.folder(create=False) as opened:
+         descriptor = os.open(source.name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=opened) if opened is not None else None
+
+      if descriptor is None:
+         refuse("nothing_to_import")
+
+      with os.fdopen(descriptor, "rb") as saved:
+         is_sealed = saved.read(len(SEALED)) == SEALED
+
+      if is_sealed:
+         refuse("sealed")
+
+      old = source.load()
+   except FileNotFoundError:
+      refuse("nothing_to_import")
+   except OSError:
+      refuse("unsafe_data")
+   except Refusal as error:
+      refuse(error.status)
+
+   if old is None:
+      refuse("nothing_to_import")
+
+   if type(old.get("schema")) is int and old["schema"] != 1:
+      refuse("unknown_schema")
+
+   try:
+      check(old)
+   except (Damaged, KeyError, TypeError, IndexError, AttributeError):
+      refuse("damaged")
+
+   return old
+
+
+def check(old):
+   """Accept only what 4.3.0 itself accepts in the parts that are copied."""
+   expect(type(old["schema"]) is int, *(isinstance(old[name], kind) for name, kind in SECTIONS.items()))
+   expect(all(isinstance(old.get(name, []), list) for name in ("choices", "incidents")))
+   expect(all(memory.is_text(value) for name, value in old["machine"].items() if name in ("os", "model")))
+   expect(*(memory.is_listed(field, value) for field, value in old["prefs"].items()))
+   expect(old.get("active") is None or is_name(old["active"]["id"]))
+
+   for row in old.get("choices", []):
+      expect(row["scope"] in SCOPES, memory.is_listed(row["key"], row["value"]), memory.is_day(row["date"]), row["origin"] == "confirmed")
+
+   for row in old["runs"]:
+      expect(is_name(row["id"]), isinstance(row.get("machine", {}), dict), isinstance(row.get("scope", []), list))
+      expect(all(type(phase) is int and 0 <= phase < len(PHASES) for phase in row.get("scope", [])))
+      expect(all(memory.is_text(value) for name, value in row.get("machine", {}).items() if name in ("os", "model")))
+
+   for row in old["events"]:
+      expect(is_name(row["run"]), is_name(row["action"]), row["result"] in NOTED, memory.is_day(row["date"]), memory.is_text(row["os"]))
+
+   for row in old.get("incidents", []):
+      expect(is_name(row["id"]), is_name(row["key"]), row["state"] in ("open", "resolved", "handoff"), memory.is_day(row["date"]))
+      expect(isinstance(row["machine"], str), len(row["context"]) == 5, all(is_name(word) for word in row["context"]))
+      expect(all(memory.is_day(event["date"]) and len(event["facts"]) == 5 for event in row["events"]))
+
+   for row in old["changes"]:
+      expect(is_name(row["id"]), row["key"] in registry.SETTINGS, {row["before"], row["after"]} == {"on", "off"})
+      expect(row["state"] in ("applied", "undone", "pending", "restoring"), isinstance(row.get("machine", {}), dict))
+      expect("date" not in row or memory.is_day(row["date"]))
+
+
+def known(value):
+   return None if value == "unknown" else value
+
+
+def mark(*source):
+   """Name an imported row without repeating anything from it."""
+   return hashlib.sha256(":".join(source).encode()).hexdigest()[:16]
+
+
+def old_preferences(old):
+   """Return the saved general preferences with their dates. The newest dated choice wins."""
+   found = {field: {"value": value, "from": "imported", "on": None} for field, value in old["prefs"].items()}
+   for row in sorted(old.get("choices", []), key=lambda row: row["date"]):
+      if row["scope"] == "global":
+         found[row["key"]] = {"value": row["value"], "from": "imported", "on": row["date"]}
+
+   return found
+
+
+def incident_outcome(row):
+   """Resolved means fixed. A handoff counts only when its last test says how it stood."""
+   if row["state"] == "resolved":
+      return "fixed"
+
+   if row["state"] == "open":
+      return None
+
+   kinds = [event["facts"][1] for event in row["events"]]
+   corrected = len(kinds) - kinds[::-1].index("correction") if "correction" in kinds else 0
+   tests = [event["facts"][4] for event in row["events"][corrected:] if event["facts"][1] == "test"]
+
+   return TESTED.get(tests[-1]) if tests else None
+
+
+def machine_digest(machine):
+   """4.3.0 stored only this digest of the Mac with an incident."""
+   return hashlib.sha256(json.dumps(machine, sort_keys=True).encode()).hexdigest()[:24]
+
+
+def old_episodes(old):
+   """Return (mark, row or None, reason it was skipped) for every incident and visit."""
+   found = []
+   for row in old.get("incidents", []):
+      result = incident_outcome(row)
+      machine = old["machine"] if row["machine"] == machine_digest(old["machine"]) else {}
+      where = [word for word in row["context"][:2] if word != "unknown"]
+      episode = {
+         "on": max([row["date"]] + [event["date"] for event in row["events"]]),
+         "problem": row["key"] + (" (" + ", ".join(where) + ")" if where else ""),
+         "tried": "not recorded in 4.3.0",
+         "result": result,
+         "os": known(machine.get("os")),
+         "model": machine.get("model"),
+      }
+      found.append((mark("incident", row["id"]), episode if result else None, "no_outcome"))
+
+   runs = {run["id"]: run for run in old["runs"]}
+   unfinished = (old.get("active") or {}).get("id")
+   for event in old["events"]:
+      run = runs.get(event["run"], {})
+      result = NOTED[event["result"]]
+      is_unfinished = event["run"] == unfinished
+      topics = ", ".join(PHASES[phase] for phase in run.get("scope", []))
+      episode = {
+         "on": event["date"],
+         "problem": "visit about " + topics if topics else "visit, topic not recorded",
+         "tried": event["action"] + " (noted as " + event["result"] + ")",
+         "result": result,
+         "os": known(event["os"]),
+         "model": run.get("machine", {}).get("model"),
+      }
+      is_copied = result is not None and not is_unfinished
+      reason = "unfinished" if is_unfinished else "no_outcome"
+      found.append((mark("visit", event["run"], event["action"]), episode if is_copied else None, reason))
+
+   noted = {event["run"] for event in old["events"]}
+   found += [(mark("visit", ident), None, "no_outcome") for ident in runs if ident not in noted]
+   if unfinished and unfinished not in noted:
+      found.append((mark("visit", unfinished), None, "unfinished"))
+
+   return found
+
+
+def old_changes(old, journal):
+   """Return (mark, row or None, reason it was skipped) for every settings change, oldest first."""
+   import preferences
+
+   model = memory.this_mac()["model"]
+   settled = {row["setting"] for row in journal}
+   found = []
+   for row in reversed(old["changes"]):
+      setting = row["key"]
+      is_this_mac = model is not None and row.get("machine", {}).get("model") == model
+
+      if row["state"] == "undone":
+         reason = "undone"
+      elif setting in settled:
+         reason = "superseded"
+      elif row["state"] != "applied":
+         reason = "unfinished"
+      elif not is_this_mac:
+         reason = "other_or_unknown_mac"
+      elif "date" not in row:
+         reason = "no_date"
+      elif preferences.read(setting) != row["after"]:
+         reason = "value_changed"
+      else:
+         reason = None
+
+      if row["state"] != "undone":
+         settled.add(setting)
+
+      name = mark("change", row["id"])
+      copied = {"id": name[:8], "on": row.get("date"), "setting": setting, "before": row["before"], "after": row["after"], "state": "applied"}
+      found.append((name, None if reason else copied, reason))
+
+   return found[::-1]
+
+
+def add_preferences(old, kept, seen, skipped):
+   count = 0
+   for field, row in old_preferences(old).items():
+      name = mark("preference", field)
+      present = kept["preferences"].get(field)
+      is_kept = present is not None and (row["on"] is None or (present["on"] or "") >= row["on"])
+      if name in seen:
+         skipped["already_imported"] += 1
+      elif is_kept:
+         skipped["newer_kept"] += 1
+      else:
+         kept["preferences"][field] = row
+         count += 1
+
+      seen.add(name)
+
+   for row in old.get("choices", []):
+      if row["scope"] != "global":
+         skipped["other_scope"] += 1
+
+   return count
+
+
+def add_episodes(old, kept, seen, skipped):
+   fresh = {}
+   for name, row, reason in old_episodes(old):
+      if name in seen or name in fresh:
+         skipped["already_imported"] += 1
+      elif row is None:
+         skipped[reason] += 1
+      elif memory.year_after(row["on"]) <= memory.today():
+         skipped["expired"] += 1
+      else:
+         fresh[name] = row
+
+   newest = sorted(fresh, key=lambda name: fresh[name]["on"], reverse=True)
+   room = max(0, memory.EPISODE_LIMIT - len(memory.live(kept["episodes"])))
+   if newest[room:]:
+      skipped["no_room"] = len(newest[room:])
+
+   for name in reversed(newest[:room]):
+      memory.add_episode(kept, fresh[name])
+      seen.add(name)
+
+   return len(newest[:room])
+
+
+def add_changes(old, journal, seen, skipped):
+   present = {row["id"] for row in journal}
+   rows = []
+   for name, row, reason in old_changes(old, journal):
+      if name in seen or name[:8] in present:
+         skipped["already_imported"] += 1
+         seen.add(name)
+      elif row is None:
+         skipped[reason] += 1
+      else:
+         rows.append(row)
+         seen.add(name)
+
+   journal[:0] = rows
+
+   return len(rows)
+
+
+def transfer(old, kept, journal):
+   """Add what is new to the profile and the journal in memory. Returns the counts."""
+   seen = set(kept.get("imported", []))
+   skipped = {kind: collections.Counter() for kind in ("preferences", "episodes", "changes")}
+   copied = {
+      "preferences": add_preferences(old, kept, seen, skipped["preferences"]),
+      "episodes": add_episodes(old, kept, seen, skipped["episodes"]),
+      "changes": add_changes(old, journal, seen, skipped["changes"]),
+   }
+   kept["imported"] = sorted(seen)
+   left = sorted(name for name, value in old.items() if name not in USED and value)
+
+   return {"copied": copied, "skipped": skipped, "left_in_old_file": left}
+
+
+def load_journal(saved):
+   rows = saved.load() or []
+   if not all(isinstance(row, dict) and {"id", "setting"} <= set(row) for row in rows):
+      raise Refusal("damaged", "changes.json is damaged. Nothing was imported. Move it aside to start again.")
+
+   return rows
+
+
+def run(folder, is_agreed):
+   old = read_old(folder or data_root())
+   saved = Store("changes.json", list)
+   if not is_agreed:
+      kept = memory.load(memory.profile()) or memory.blank()
+      return {"status": "preview", **transfer(old, kept, load_journal(saved)), "next": "Add --yes to copy this."}
+
+   with memory.editing() as kept, saved.locked():
+      journal = load_journal(saved)
+      result = transfer(old, kept, journal)
+
+      # The profile is saved after this. A stop in between is found by the row ids, which come from the old rows.
+      if result["copied"]["changes"]:
+         saved.save(journal)
+
+   return {"status": "imported", **result}
+
+
+def main(arguments):
+   folder, is_agreed = None, False
+   remaining = list(arguments)
+   while remaining:
+      option = remaining.pop(0)
+      if option == "--yes":
+         is_agreed = True
+      elif option == "--from" and remaining and folder is None:
+         folder = remaining.pop(0)
+      else:
+         print(registry.encode({"status": "refused", "reason": "Use: import-v4 [--from <old data folder>] [--yes]"}))
+         return 2
+
+   try:
+      result, code = run(folder, is_agreed), 0
+   except Refusal as error:
+      result, code = {"status": error.status, "reason": str(error)}, 2
+   except Exception as error:
+      result, code = {"status": "failed", "reason": "The import stopped on an internal error (" + type(error).__name__ + "). Running it again is safe."}, 2
+
+   print(registry.encode(result))
+
+   return code
+
+
+if __name__ == "__main__":
+   sys.exit(main(sys.argv[1:]))

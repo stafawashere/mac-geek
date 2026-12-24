@@ -1,0 +1,15 @@
+{"words": "slow slower slowly sluggish lag laggy lagging", "start": "disk", "nodes": {
+ "disk": {"test": {"area": "storage", "depth": "glance"}, "branches": [{"finding": "nearly-full", "go": "make-room"}], "otherwise": "memory", "unread": "ask-scope"},
+ "memory": {"test": {"area": "speed", "depth": "glance"}, "branches": [{"fact": "pressure", "one_of": ["warning", "critical"], "go": "strained"}, {"fact": "thermal_state", "one_of": ["serious", "critical"], "go": "cool-down"}], "otherwise": "processor", "unread": "ask-scope"},
+ "strained": {"test": {"area": "speed", "depth": "check"}, "show": ["top_memory", "top_cpu", "cpu_measured_over"], "branches": [{"fact": "busiest_cpu_percent", "above": 90, "go": "memory-and-program"}], "otherwise": "free-memory", "unread": "free-memory"},
+ "processor": {"test": {"area": "speed", "depth": "check"}, "show": ["top_cpu", "cpu_measured_over", "gpu_percent", "top_gpu", "disk_read_mb_s", "disk_written_mb_s", "top_disk", "top_disk_covers"], "branches": [{"fact": "busiest_cpu_percent", "above": 90, "go": "busy-program"}], "otherwise": "ask-scope", "unread": "ask-scope"},
+ "ask-scope": {"ask": "Is one app slow, or everything?", "answers": {"one app": "one-app", "everything": "everything", "only websites": "websites"}},
+ "make-room": {"advice": "The disk is nearly full. Make room first, then try the slow task again.", "guide": "storage", "stop": "Do not delete a folder you do not know."},
+ "free-memory": {"advice": "Memory is short. Save your work and close the biggest app or browser tabs you do not need.", "guide": "slow", "stop": "Do not force quit an app with unsaved work. Do not quit kernel_task, WindowServer or another part of macOS."},
+ "cool-down": {"advice": "The Mac is hot and slows itself down. Move it to a hard, open surface and close heavy work.", "guide": "heat"},
+ "memory-and-program": {"advice": "Memory is short and one program is using a whole processor core. The last step names the biggest and the busiest. Save your work, then quit and reopen the busy one if it is an app or part of one, and close the biggest app you do not need.", "guide": "slow", "stop": "Do not force quit an app with unsaved work. Do not quit kernel_task, WindowServer or another part of macOS, or a job whose work you need."},
+ "busy-program": {"advice": "One program is using a whole processor core, and the last step names it. If its average is high too and it is an app or part of one, save your work, then quit and reopen that app.", "guide": "slow", "stop": "Do not quit kernel_task, WindowServer or another part of macOS, or a job whose work you need."},
+ "one-app": {"advice": "Quit and reopen that app, then look at it with diagnose area=app depth=check and its name.", "guide": "apps"},
+ "everything": {"advice": "Save your work and restart. If it is still slow, look for background work with diagnose area=speed depth=trace.", "guide": "slow"},
+ "websites": {"advice": "The browser or the connection is the likely place. Try the same page in another browser.", "guide": "browser"}
+}}

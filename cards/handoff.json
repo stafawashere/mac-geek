@@ -1,0 +1,15 @@
+{
+   "title": "Work between your Mac, iPhone and iPad",
+   "first": "Check both devices are close, unlocked, using the same Apple Account, with Wi-Fi and Bluetooth on.",
+   "next": [
+      "On the Mac, turn on Handoff in System Settings, General, AirDrop and Continuity. Turn it on the other device too.",
+      "Test with a harmless page in Safari, then click the icon that appears in the Dock.",
+      "Shared clipboard, iPhone camera, Sidecar and pointer sharing each have their own requirements. Keep a window you can reach on the Mac screen.",
+      "For AirDrop, check who can send to you and confirm the recipient."
+   ],
+   "check": "The page or item appears on the second device.",
+   "stop": "Do not sign out of your Apple Account as a first fix. Do not widen who can reach you just to test.",
+   "source": "https://support.apple.com/102426",
+   "reviewed": "2026-12-21",
+   "os": "27"
+}

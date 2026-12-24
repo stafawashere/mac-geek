@@ -1,0 +1,15 @@
+{
+   "title": "A hot Mac or noisy fans",
+   "first": "Put it on a hard, flat surface with clear vents, away from sun and bedding.",
+   "next": [
+      "In Activity Monitor, CPU, look for a busy app while you are not doing much. Save and quit it.",
+      "Syncing, indexing, video calls and external screens add warmth. Try removing one at a time.",
+      "A busy kernel_task is your Mac protecting itself from heat. Leave it alone and reduce the workload.",
+      "If it stays hot at rest, restart, install updates and contact Apple."
+   ],
+   "check": "After a rest it cools, and the same task runs without slowing down.",
+   "stop": "Swelling, a burning smell or smoke mean stop now. Never override cooling or keep stress testing.",
+   "source": "https://support.apple.com/102336",
+   "reviewed": "2026-12-21",
+   "os": "27"
+}

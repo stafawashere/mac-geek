@@ -1,0 +1,15 @@
+{
+   "title": "Battery life, charging and sleep drain",
+   "first": "Open System Settings, Battery and read Battery Health. Note the percentage and time now.",
+   "next": [
+      "In Activity Monitor, Energy, see which apps have a high Energy Impact and which say they are preventing sleep.",
+      "For drain while asleep or idle, note the level before and after on two similar nights, with accessories unplugged.",
+      "Charging On Hold or a charge limit is often on purpose. It helps the battery last.",
+      "Compare Low Power Mode when away from power. Keep separate habits for desk and travel."
+   ],
+   "check": "The same activity uses less charge over the same length of time.",
+   "stop": "Service Recommended with short run time or sudden shutdowns needs a repair shop. A swollen battery means stop now.",
+   "source": "https://support.apple.com/108376",
+   "reviewed": "2026-12-21",
+   "os": "27"
+}

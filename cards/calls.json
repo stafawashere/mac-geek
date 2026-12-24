@@ -1,0 +1,15 @@
+{
+   "title": "Check camera, microphone and sound before a call",
+   "first": "Open Photo Booth to see that the camera works and that nothing private is in view. Quit it afterwards.",
+   "next": [
+      "In System Settings, Sound, pick the output and input, then speak and watch the input level.",
+      "Inside the call app, choose the same camera, microphone and speaker.",
+      "If the app cannot see or hear you, check System Settings, Privacy and Security, under Camera and Microphone.",
+      "Lag or broken audio is often the network. Pause big uploads."
+   ],
+   "check": "A short private test call shows your picture and carries sound both ways.",
+   "stop": "Do not troubleshoot while others can see your screen. On a work Mac, ask your IT team about blocked settings.",
+   "source": "https://support.apple.com/guide/mac-help/mchlp2980/mac",
+   "reviewed": "2026-12-21",
+   "os": "27"
+}

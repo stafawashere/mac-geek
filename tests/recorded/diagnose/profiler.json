@@ -1,0 +1,9 @@
+{"SPStorageDataType": [{"_name": "Sam's Data", "size_in_bytes": 500000000000, "free_space_in_bytes": 100000000000, "physical_drive": {"is_internal_disk": "yes", "protocol": "Apple Fabric"}}, {"_name": "Image", "size_in_bytes": 5, "free_space_in_bytes": 1, "physical_drive": {"protocol": "Disk Image"}}],
+ "SPNVMeDataType": [{"_items": [{"device_serial": "SERIAL123", "smart_status": "Verified"}]}],
+ "SPNetworkDataType": [{"_name": "Wi-Fi", "hardware": "AirPort", "interface": "en0"}],
+ "SPAirPortDataType": [{"spairport_airport_interfaces": [{"spairport_current_network_information": {"_name": "SecretNet", "spairport_signal_noise": "-80 dBm / -94 dBm", "spairport_network_rate": 864}}]}],
+ "SPConfigurationProfileDataType": [{"_items": [{"_name": "One"}]}],
+ "SPUSBHostDataType": [{"_name": "Bus", "_items": [{"_name": "Hub", "serial": "SERIAL123", "_items": [{"_name": "Keyboard"}]}]}],
+ "SPThunderboltDataType": [{"_name": "bus", "device_name_key": "MacBook"}],
+ "SPApplicationsDataType": [{"_name": "Old Tool", "path": "/Applications/Old Tool.app", "arch_kind": "arch_i64", "version": "1.0"}, {"_name": "Editor", "path": "/Applications/Editor.app", "arch_kind": "arch_arm", "version": "2.0"}, {"_name": "Packed Helper", "path": "/Applications/Editor.app/Contents/Library/Packed Helper.app", "arch_kind": "arch_i64", "version": "2.0"}],
+ "SPPowerDataType": [{"_name": "sppower_information"}, {"_name": "spbattery_information", "sppower_battery_health_info": {"sppower_battery_health": "Fair", "sppower_battery_health_maximum_capacity": "71%", "sppower_battery_cycle_count": 900}}]}

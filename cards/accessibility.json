@@ -1,0 +1,14 @@
+{
+   "title": "Make your Mac easier to see and control",
+   "first": "Pick the one thing that is hard, such as small text, a gesture or movement on screen. Then press Option-Command-F5 to open the accessibility shortcuts.",
+   "next": [
+      "For bigger text, open System Settings, Accessibility, Display, then Text size. For harder to see edges, try the contrast options there.",
+      "If movement bothers you, try Reduce Motion in Accessibility. Change one thing at a time.",
+      "For an awkward gesture, scroll direction, key combination or repeated action, check the Trackpad, Mouse and Keyboard settings."
+   ],
+   "check": "Do the hard task again. It should be more comfortable, and you should know how to switch the change back.",
+   "stop": "Do not turn off an aid you already rely on, and keep a working keyboard or pointer while you test.",
+   "source": "https://support.apple.com/guide/mac-help/mchlp2975/mac",
+   "reviewed": "2026-12-21",
+   "os": "27"
+}

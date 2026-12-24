@@ -1,0 +1,15 @@
+{
+   "title": "A slow Mac or a slow app",
+   "first": "Pick one slow task and note whether it is one app or everything. In Activity Monitor, Memory, look at the pressure graph.",
+   "next": [
+      "One app: save, quit, reopen, try another file, check its own memory settings and watch whether memory keeps climbing.",
+      "Everything: in CPU, watch a few minutes for a busy process you did not ask to work. Note what coincides with spikes, such as sync or backup.",
+      "Yellow or red pressure with delays: close the biggest app or tabs you do not need. Green pressure with high use is normal.",
+      "Still slow: restart, check free space and login items, and try fewer apps at once."
+   ],
+   "check": "Repeat the same task, such as opening an app, a few times and see whether it is faster.",
+   "stop": "Do not force quit with unsaved work or quit system processes you do not know. Skip memory cleaners.",
+   "source": "https://support.apple.com/guide/activity-monitor/actmntr1004/mac",
+   "reviewed": "2026-12-21",
+   "os": "27"
+}

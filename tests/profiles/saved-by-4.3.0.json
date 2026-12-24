@@ -1,0 +1,429 @@
+{
+  "active": {
+    "completed": [],
+    "date": "2026-12-03",
+    "id": "1fde7b70",
+    "machine": {
+      "chip": "Apple M2 Pro",
+      "model": "Mac14,9",
+      "os": "27.4",
+      "ram_GiB": 16
+    },
+    "metrics": {},
+    "os": "27.4",
+    "queue": [
+      0
+    ],
+    "scope": [
+      0
+    ],
+    "steps": [
+      {
+        "action": "backup",
+        "phase": 0
+      }
+    ]
+  },
+  "changes": [
+    {
+      "after": "on",
+      "before": "off",
+      "date": "2026-12-03",
+      "group": "9cb410e1aa1e",
+      "id": "b3915233b3b7",
+      "key": "path-bar",
+      "machine": {
+        "chip": "Apple M2 Pro",
+        "model": "Mac14,9",
+        "os": "27.4",
+        "ram_GiB": 16
+      },
+      "run": "8b4e0db3",
+      "state": "applied",
+      "visible": "unknown"
+    },
+    {
+      "after": "on",
+      "before": "off",
+      "date": "2026-12-03",
+      "group": "2eb0b4b4e61e",
+      "id": "642829270f03",
+      "key": "recent-apps",
+      "machine": {
+        "chip": "Apple M2 Pro",
+        "model": "Mac14,9",
+        "os": "27.4",
+        "ram_GiB": 16
+      },
+      "run": "196b4030",
+      "state": "applied",
+      "visible": "unknown"
+    },
+    {
+      "after": "on",
+      "before": "off",
+      "date": "2026-12-03",
+      "group": "fd1826ecbc7b",
+      "id": "7e188b596737",
+      "key": "hide-dock",
+      "machine": {
+        "chip": "Apple M2 Pro",
+        "model": "Mac14,9",
+        "os": "27.4",
+        "ram_GiB": 16
+      },
+      "restoreDate": "2026-12-03",
+      "restoreGroup": "e92f2d6c1709",
+      "run": "a2973425",
+      "state": "undone",
+      "visible": "unknown"
+    }
+  ],
+  "choices": [
+    {
+      "date": "2026-12-01",
+      "expires": null,
+      "key": "priority",
+      "origin": "confirmed",
+      "scope": "global",
+      "value": "speed"
+    },
+    {
+      "date": "2026-12-01",
+      "expires": "2027-05-30",
+      "key": "style",
+      "origin": "confirmed",
+      "scope": "school",
+      "value": "minimal"
+    },
+    {
+      "date": "2026-12-03",
+      "expires": null,
+      "key": "tone",
+      "origin": "confirmed",
+      "scope": "global",
+      "value": "brief"
+    }
+  ],
+  "drafts": {},
+  "events": [
+    {
+      "action": "pressure",
+      "date": "2026-12-01",
+      "os": "27.4",
+      "result": "helped",
+      "run": "73b3cbad"
+    },
+    {
+      "action": "tabs",
+      "date": "2026-12-01",
+      "os": "27.4",
+      "result": "blocked",
+      "run": "874199cd"
+    },
+    {
+      "action": "quit-one",
+      "date": "2026-12-03",
+      "os": "27.4",
+      "result": "worse",
+      "run": "62a77d53"
+    },
+    {
+      "action": "backup",
+      "date": "2026-12-03",
+      "os": "27.4",
+      "result": "neutral",
+      "run": "1fde7b70"
+    }
+  ],
+  "ideas": [],
+  "incidents": [
+    {
+      "context": [
+        "app",
+        "call",
+        "ac",
+        "single",
+        "meter"
+      ],
+      "date": "2026-12-03",
+      "events": [
+        {
+          "date": "2026-12-03",
+          "facts": [
+            "after",
+            "test",
+            "reported",
+            "low",
+            "failed"
+          ],
+          "seq": 1
+        }
+      ],
+      "id": "ea4a644e8786",
+      "key": "mic",
+      "machine": "7295e9725e6d12d1c0478a8c",
+      "state": "handoff"
+    },
+    {
+      "context": [
+        "system",
+        "travel",
+        "battery",
+        "single",
+        "unknown"
+      ],
+      "date": "2026-12-03",
+      "events": [],
+      "id": "3e2793da2cd9",
+      "key": "wifi",
+      "machine": "7295e9725e6d12d1c0478a8c",
+      "state": "resolved"
+    },
+    {
+      "context": [
+        "system",
+        "desk",
+        "ac",
+        "dock",
+        "comparison"
+      ],
+      "date": "2026-12-03",
+      "events": [],
+      "id": "44d912a0005c",
+      "key": "display",
+      "machine": "7295e9725e6d12d1c0478a8c",
+      "state": "open"
+    }
+  ],
+  "machine": {
+    "chip": "Apple M2 Pro",
+    "model": "Mac14,9",
+    "os": "27.4",
+    "ram_GiB": 16
+  },
+  "old": {},
+  "prefs": {
+    "priority": "speed",
+    "tone": "brief"
+  },
+  "recipes": {},
+  "review": {},
+  "revisions": [
+    {
+      "date": "2026-12-03",
+      "expires": "2027-03-03",
+      "key": "tone",
+      "origin": "confirmed",
+      "prior": "detailed",
+      "scope": "global",
+      "value": "brief"
+    }
+  ],
+  "runs": [
+    {
+      "completed": [
+        [
+          1,
+          "checked"
+        ]
+      ],
+      "date": "2026-12-01",
+      "ended": "2026-12-01",
+      "id": "73b3cbad",
+      "machine": {
+        "chip": "Apple M2 Pro",
+        "model": "Mac14,9",
+        "os": "27.4",
+        "ram_GiB": 16
+      },
+      "metrics": {},
+      "os": "27.4",
+      "queue": [],
+      "scope": [
+        1
+      ],
+      "steps": [
+        {
+          "action": "pressure",
+          "phase": 1
+        }
+      ]
+    },
+    {
+      "completed": [
+        [
+          1,
+          "checked"
+        ]
+      ],
+      "date": "2026-12-01",
+      "ended": "2026-12-01",
+      "id": "874199cd",
+      "machine": {
+        "chip": "Apple M2 Pro",
+        "model": "Mac14,9",
+        "os": "27.4",
+        "ram_GiB": 16
+      },
+      "metrics": {},
+      "os": "27.4",
+      "queue": [],
+      "scope": [
+        1
+      ],
+      "steps": [
+        {
+          "action": "tabs",
+          "phase": 1
+        }
+      ]
+    },
+    {
+      "completed": [
+        [
+          5,
+          "checked"
+        ]
+      ],
+      "date": "2026-12-01",
+      "ended": "2026-12-01",
+      "id": "591910f7",
+      "machine": {
+        "chip": "Apple M2 Pro",
+        "model": "Mac14,9",
+        "os": "27.4",
+        "ram_GiB": 16
+      },
+      "metrics": {},
+      "os": "27.4",
+      "queue": [],
+      "scope": [
+        5
+      ],
+      "steps": [
+        {
+          "action": "sleep",
+          "phase": 5
+        }
+      ]
+    },
+    {
+      "completed": [
+        [
+          1,
+          "checked"
+        ]
+      ],
+      "date": "2026-12-03",
+      "ended": "2026-12-03",
+      "id": "62a77d53",
+      "machine": {
+        "chip": "Apple M2 Pro",
+        "model": "Mac14,9",
+        "os": "27.4",
+        "ram_GiB": 16
+      },
+      "metrics": {},
+      "os": "27.4",
+      "queue": [],
+      "scope": [
+        1
+      ],
+      "steps": [
+        {
+          "action": "quit-one",
+          "phase": 1
+        }
+      ]
+    },
+    {
+      "completed": [
+        [
+          4,
+          "checked"
+        ]
+      ],
+      "date": "2026-12-03",
+      "ended": "2026-12-03",
+      "id": "8b4e0db3",
+      "machine": {
+        "chip": "Apple M2 Pro",
+        "model": "Mac14,9",
+        "os": "27.4",
+        "ram_GiB": 16
+      },
+      "metrics": {},
+      "os": "27.4",
+      "queue": [],
+      "scope": [
+        4
+      ],
+      "steps": [
+        {
+          "action": "path-bar",
+          "phase": 4
+        }
+      ]
+    },
+    {
+      "completed": [
+        [
+          4,
+          "checked"
+        ]
+      ],
+      "date": "2026-12-03",
+      "ended": "2026-12-03",
+      "id": "196b4030",
+      "machine": {
+        "chip": "Apple M2 Pro",
+        "model": "Mac14,9",
+        "os": "27.4",
+        "ram_GiB": 16
+      },
+      "metrics": {},
+      "os": "27.4",
+      "queue": [],
+      "scope": [
+        4
+      ],
+      "steps": [
+        {
+          "action": "recent-apps",
+          "phase": 4
+        }
+      ]
+    },
+    {
+      "completed": [
+        [
+          4,
+          "checked"
+        ]
+      ],
+      "date": "2026-12-03",
+      "ended": "2026-12-03",
+      "id": "a2973425",
+      "machine": {
+        "chip": "Apple M2 Pro",
+        "model": "Mac14,9",
+        "os": "27.4",
+        "ram_GiB": 16
+      },
+      "metrics": {},
+      "os": "27.4",
+      "queue": [],
+      "scope": [
+        4
+      ],
+      "steps": [
+        {
+          "action": "hide-dock",
+          "phase": 4
+        }
+      ]
+    }
+  ],
+  "schema": 1
+}

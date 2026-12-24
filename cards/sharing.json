@@ -1,0 +1,15 @@
+{
+   "title": "Share your screen safely",
+   "first": "Close private windows and turn on a Focus so alerts stay hidden. Decide whether one window is enough.",
+   "next": [
+      "In a FaceTime call, choose to share a window rather than the entire screen.",
+      "In other apps, check the preview to see what others see.",
+      "Ask someone to confirm what is visible before opening anything real.",
+      "Screen recording access is set in System Settings, Privacy and Security."
+   ],
+   "check": "Stop sharing and check that the sharing indicator is gone.",
+   "stop": "Never give remote control to someone who contacted you unexpectedly, or just so they can watch.",
+   "source": "https://support.apple.com/guide/facetime/fctmdcf2007a/mac",
+   "reviewed": "2026-12-21",
+   "os": "27"
+}

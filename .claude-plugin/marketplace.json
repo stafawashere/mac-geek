@@ -1,0 +1,12 @@
+{
+   "name": "mac-geek-local",
+   "owner": {"name": "mac-geek"},
+   "description": "The marketplace that holds mac-geek.",
+   "plugins": [
+      {
+         "name": "mac-geek",
+         "source": "./",
+         "description": "Operates, checks and fixes your Mac: apps and windows, 134 ready-made tasks, diagnosis, and changes that can be undone."
+      }
+   ]
+}

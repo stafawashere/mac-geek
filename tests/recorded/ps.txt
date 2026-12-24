@@ -1,0 +1,12 @@
+200000 752208 14.9 Brave Browser He
+200001 668656 14.2 Claude Helper (R
+200002 530832 0.1 Brave Browser He
+200003 257648 28.9 claude
+200004 239808 6.0 Claude
+200005 234752 0.1 Brave Browser
+200006 204752 47.7 mediaanalysisd
+200007 139520 0.0 Brave Browser He
+200008 130304 0.0 claude
+200009 123280 0.0 TGOnDeviceInfere
+200010 120048 0.0 Brave Browser He
+200011 115168 0.1 Brave Browser

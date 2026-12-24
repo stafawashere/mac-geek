@@ -1,0 +1,15 @@
+{
+   "title": "A wireless accessory will not connect",
+   "first": "Check that the accessory is charged, switched on and not connected to another device. Then open System Settings, Bluetooth.",
+   "next": [
+      "Hold the pointer over the device and click Connect.",
+      "For an Apple keyboard, mouse or trackpad, connect it with its cable once to pair it.",
+      "Move it closer and away from hubs and other wireless gear, and try it with another device.",
+      "For sound, also pick it under System Settings, Sound."
+   ],
+   "check": "Type, click or play sound with it, then check that it reconnects after sleep.",
+   "stop": "Do not choose Forget on your only keyboard or mouse. Have a cable or spare ready first.",
+   "source": "https://support.apple.com/guide/mac-help/blth1004/mac",
+   "reviewed": "2026-12-21",
+   "os": "27"
+}

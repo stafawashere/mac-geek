@@ -1,0 +1,925 @@
+{
+   "support": {
+      "migration": {
+         "card": "migration"
+      },
+      "restore": {
+         "card": "restore"
+      },
+      "reset": {
+         "card": "reset"
+      },
+      "icloud": {
+         "card": "icloud"
+      },
+      "handoff": {
+         "card": "handoff"
+      },
+      "wifi": {
+         "card": "wifi"
+      },
+      "bluetooth": {
+         "card": "bluetooth"
+      },
+      "display": {
+         "card": "display"
+      },
+      "audio": {
+         "card": "audio"
+      },
+      "printer": {
+         "card": "printer"
+      },
+      "startup": {
+         "card": "startup"
+      },
+      "hardware": {
+         "card": "hardware"
+      },
+      "shortcuts": {
+         "card": "shortcuts"
+      },
+      "accessibility": {
+         "card": "accessibility"
+      },
+      "login-help": {
+         "card": "login-help"
+      },
+      "update": {
+         "card": "update"
+      },
+      "sharing": {
+         "card": "sharing"
+      },
+      "model": {
+         "card": "model"
+      }
+   },
+   "guides": {
+      "access": {
+         "card": "accessibility"
+      },
+      "alternatives": {
+         "card": "apps"
+      },
+      "appearance": {
+         "card": "desktop"
+      },
+      "archives": {
+         "card": "files"
+      },
+      "attention": {
+         "card": "focus"
+      },
+      "capacity": {
+         "card": "storage"
+      },
+      "cleanup": {
+         "card": "storage"
+      },
+      "connections": {
+         "card": "wifi"
+      },
+      "cooling": {
+         "card": "heat"
+      },
+      "cpu": {
+         "card": "slow"
+      },
+      "defaults": {
+         "card": "apps"
+      },
+      "duplicates": {
+         "card": "files"
+      },
+      "energy": {
+         "card": "battery"
+      },
+      "filing": {
+         "card": "files"
+      },
+      "health": {
+         "card": "checkup"
+      },
+      "inventory": {
+         "card": "apps"
+      },
+      "learning": {
+         "card": "checkup"
+      },
+      "lifecycle": {
+         "card": "migration"
+      },
+      "login-review": {
+         "card": "login-items"
+      },
+      "navigation": {
+         "card": "desktop"
+      },
+      "privacy": {
+         "card": "privacy"
+      },
+      "ram-review": {
+         "card": "slow"
+      },
+      "recovery": {
+         "card": "backup"
+      },
+      "web": {
+         "card": "browser"
+      },
+      "workspaces": {
+         "card": "desktop"
+      }
+   },
+   "tracks": {
+      "access": {
+         "card": "accessibility"
+      },
+      "alternatives": {
+         "card": "apps"
+      },
+      "appearance": {
+         "card": "desktop"
+      },
+      "archives": {
+         "card": "files"
+      },
+      "attention": {
+         "card": "focus"
+      },
+      "capacity": {
+         "card": "storage"
+      },
+      "cleanup": {
+         "card": "storage"
+      },
+      "connections": {
+         "card": "wifi"
+      },
+      "cooling": {
+         "card": "heat"
+      },
+      "cpu": {
+         "card": "slow"
+      },
+      "defaults": {
+         "card": "apps"
+      },
+      "duplicates": {
+         "card": "files"
+      },
+      "energy": {
+         "card": "battery"
+      },
+      "filing": {
+         "card": "files"
+      },
+      "health": {
+         "card": "checkup"
+      },
+      "inventory": {
+         "card": "apps"
+      },
+      "learning": {
+         "card": "checkup"
+      },
+      "lifecycle": {
+         "card": "migration"
+      },
+      "login-review": {
+         "card": "login-items"
+      },
+      "navigation": {
+         "card": "desktop"
+      },
+      "privacy": {
+         "card": "privacy"
+      },
+      "ram-review": {
+         "card": "slow"
+      },
+      "recovery": {
+         "card": "backup"
+      },
+      "web": {
+         "card": "browser"
+      },
+      "workspaces": {
+         "card": "desktop"
+      }
+   },
+   "phases": {
+      "P0": {
+         "card": "checkup"
+      },
+      "P6": {
+         "card": "checkup"
+      },
+      "P1": {
+         "card": "slow"
+      },
+      "P5": {
+         "card": "slow"
+      },
+      "P2": {
+         "card": "storage"
+      },
+      "P3": {
+         "card": "login-items"
+      },
+      "P4": {
+         "card": "desktop"
+      }
+   },
+   "goals": {
+      "g001": {
+         "card": "checkup"
+      },
+      "g002": {
+         "card": "slow"
+      },
+      "g003": {
+         "card": "checkup"
+      },
+      "g004": {
+         "card": "slow"
+      },
+      "g005": {
+         "card": "checkup"
+      },
+      "g006": {
+         "card": "checkup"
+      },
+      "g007": {
+         "card": "model"
+      },
+      "g008": {
+         "card": "checkup"
+      },
+      "g009": {
+         "card": "slow"
+      },
+      "g010": {
+         "card": "slow"
+      },
+      "g011": {
+         "card": "slow"
+      },
+      "g012": {
+         "card": "slow"
+      },
+      "g013": {
+         "card": "login-items"
+      },
+      "g014": {
+         "card": "slow"
+      },
+      "g015": {
+         "card": "slow"
+      },
+      "g016": {
+         "card": "slow"
+      },
+      "g017": {
+         "card": "slow"
+      },
+      "g018": {
+         "card": "slow"
+      },
+      "g019": {
+         "card": "slow"
+      },
+      "g020": {
+         "card": "slow"
+      },
+      "g021": {
+         "card": "slow"
+      },
+      "g022": {
+         "card": "apps"
+      },
+      "g023": {
+         "card": "slow"
+      },
+      "g024": {
+         "card": "slow"
+      },
+      "g025": {
+         "card": "heat"
+      },
+      "g026": {
+         "card": "heat"
+      },
+      "g027": {
+         "card": "heat"
+      },
+      "g028": {
+         "card": "heat"
+      },
+      "g029": {
+         "card": "heat"
+      },
+      "g030": {
+         "card": "heat"
+      },
+      "g031": {
+         "card": "heat"
+      },
+      "g032": {
+         "card": "heat"
+      },
+      "g033": {
+         "card": "battery"
+      },
+      "g034": {
+         "card": "battery"
+      },
+      "g035": {
+         "card": "battery"
+      },
+      "g036": {
+         "card": "battery"
+      },
+      "g037": {
+         "card": "battery"
+      },
+      "g038": {
+         "card": "battery"
+      },
+      "g039": {
+         "card": "battery"
+      },
+      "g040": {
+         "card": "battery"
+      },
+      "g041": {
+         "card": "storage"
+      },
+      "g042": {
+         "card": "storage"
+      },
+      "g043": {
+         "card": "storage"
+      },
+      "g044": {
+         "card": "storage"
+      },
+      "g045": {
+         "card": "storage"
+      },
+      "g046": {
+         "card": "storage"
+      },
+      "g047": {
+         "card": "storage"
+      },
+      "g048": {
+         "card": "storage"
+      },
+      "g049": {
+         "card": "storage"
+      },
+      "g050": {
+         "card": "files"
+      },
+      "g051": {
+         "card": "apps"
+      },
+      "g052": {
+         "card": "storage"
+      },
+      "g053": {
+         "card": "storage"
+      },
+      "g054": {
+         "card": "storage"
+      },
+      "g055": {
+         "card": "storage"
+      },
+      "g056": {
+         "card": "storage"
+      },
+      "g057": {
+         "card": "files"
+      },
+      "g058": {
+         "card": "files"
+      },
+      "g059": {
+         "card": "files"
+      },
+      "g060": {
+         "card": "files"
+      },
+      "g061": {
+         "card": "apps"
+      },
+      "g062": {
+         "card": "files"
+      },
+      "g063": {
+         "card": "icloud"
+      },
+      "g064": {
+         "card": "files"
+      },
+      "g065": {
+         "card": "files"
+      },
+      "g066": {
+         "card": "files"
+      },
+      "g067": {
+         "card": "icloud"
+      },
+      "g068": {
+         "card": "files"
+      },
+      "g069": {
+         "card": "files"
+      },
+      "g070": {
+         "card": "files"
+      },
+      "g071": {
+         "card": "files"
+      },
+      "g072": {
+         "card": "files"
+      },
+      "g073": {
+         "card": "files"
+      },
+      "g074": {
+         "card": "files"
+      },
+      "g075": {
+         "card": "files"
+      },
+      "g076": {
+         "card": "files"
+      },
+      "g077": {
+         "card": "files"
+      },
+      "g078": {
+         "card": "files"
+      },
+      "g079": {
+         "card": "checkup"
+      },
+      "g080": {
+         "card": "migration"
+      },
+      "g081": {
+         "card": "apps"
+      },
+      "g082": {
+         "card": "apps"
+      },
+      "g083": {
+         "card": "apps"
+      },
+      "g084": {
+         "card": "apps"
+      },
+      "g085": {
+         "card": "apps"
+      },
+      "g086": {
+         "card": "apps"
+      },
+      "g087": {
+         "card": "login-items"
+      },
+      "g088": {
+         "card": "apps"
+      },
+      "g089": {
+         "card": "apps"
+      },
+      "g090": {
+         "card": "apps"
+      },
+      "g091": {
+         "card": "apps"
+      },
+      "g092": {
+         "card": "apps"
+      },
+      "g093": {
+         "card": "apps"
+      },
+      "g094": {
+         "card": "apps"
+      },
+      "g095": {
+         "card": "apps"
+      },
+      "g096": {
+         "card": "apps"
+      },
+      "g097": {
+         "card": "apps"
+      },
+      "g098": {
+         "card": "apps"
+      },
+      "g099": {
+         "card": "login-items"
+      },
+      "g100": {
+         "card": "browser"
+      },
+      "g101": {
+         "card": "update"
+      },
+      "g102": {
+         "card": "focus"
+      },
+      "g103": {
+         "card": "privacy"
+      },
+      "g104": {
+         "card": "apps"
+      },
+      "g105": {
+         "card": "login-items"
+      },
+      "g106": {
+         "card": "login-items"
+      },
+      "g107": {
+         "card": "login-items"
+      },
+      "g108": {
+         "card": "login-items"
+      },
+      "g109": {
+         "card": "login-items"
+      },
+      "g110": {
+         "card": "login-items"
+      },
+      "g111": {
+         "card": "login-items"
+      },
+      "g112": {
+         "card": "login-items"
+      },
+      "g113": {
+         "card": "browser"
+      },
+      "g114": {
+         "card": "browser"
+      },
+      "g115": {
+         "card": "browser"
+      },
+      "g116": {
+         "card": "browser"
+      },
+      "g117": {
+         "card": "browser"
+      },
+      "g118": {
+         "card": "browser"
+      },
+      "g119": {
+         "card": "browser"
+      },
+      "g120": {
+         "card": "browser"
+      },
+      "g121": {
+         "card": "desktop"
+      },
+      "g122": {
+         "card": "desktop"
+      },
+      "g123": {
+         "card": "desktop"
+      },
+      "g124": {
+         "card": "desktop"
+      },
+      "g125": {
+         "card": "accessibility"
+      },
+      "g126": {
+         "card": "accessibility"
+      },
+      "g127": {
+         "card": "desktop"
+      },
+      "g128": {
+         "card": "desktop"
+      },
+      "g129": {
+         "card": "desktop"
+      },
+      "g130": {
+         "card": "desktop"
+      },
+      "g131": {
+         "card": "desktop"
+      },
+      "g132": {
+         "card": "files"
+      },
+      "g133": {
+         "card": "desktop"
+      },
+      "g134": {
+         "card": "desktop"
+      },
+      "g135": {
+         "card": "desktop"
+      },
+      "g136": {
+         "card": "desktop"
+      },
+      "g137": {
+         "card": "desktop"
+      },
+      "g138": {
+         "card": "desktop"
+      },
+      "g139": {
+         "card": "desktop"
+      },
+      "g140": {
+         "card": "desktop"
+      },
+      "g141": {
+         "card": "desktop"
+      },
+      "g142": {
+         "card": "desktop"
+      },
+      "g143": {
+         "card": "desktop"
+      },
+      "g144": {
+         "card": "desktop"
+      },
+      "g145": {
+         "card": "accessibility"
+      },
+      "g146": {
+         "card": "accessibility"
+      },
+      "g147": {
+         "card": "accessibility"
+      },
+      "g148": {
+         "card": "desktop"
+      },
+      "g149": {
+         "card": "accessibility"
+      },
+      "g150": {
+         "card": "accessibility"
+      },
+      "g151": {
+         "card": "accessibility"
+      },
+      "g152": {
+         "card": "accessibility"
+      },
+      "g153": {
+         "card": "focus"
+      },
+      "g154": {
+         "card": "focus"
+      },
+      "g155": {
+         "card": "focus"
+      },
+      "g156": {
+         "card": "focus"
+      },
+      "g157": {
+         "card": "focus"
+      },
+      "g158": {
+         "card": "focus"
+      },
+      "g159": {
+         "card": "focus"
+      },
+      "g160": {
+         "card": "focus"
+      },
+      "g161": {
+         "card": "wifi"
+      },
+      "g162": {
+         "card": "wifi"
+      },
+      "g163": {
+         "card": "wifi"
+      },
+      "g164": {
+         "card": "bluetooth"
+      },
+      "g165": {
+         "card": "display"
+      },
+      "g166": {
+         "card": "hardware"
+      },
+      "g167": {
+         "card": "icloud"
+      },
+      "g168": {
+         "card": "wifi"
+      },
+      "g169": {
+         "card": "privacy"
+      },
+      "g170": {
+         "card": "privacy"
+      },
+      "g171": {
+         "card": "privacy"
+      },
+      "g172": {
+         "card": "privacy"
+      },
+      "g173": {
+         "card": "privacy"
+      },
+      "g174": {
+         "card": "focus"
+      },
+      "g175": {
+         "card": "privacy"
+      },
+      "g176": {
+         "card": "privacy"
+      },
+      "g177": {
+         "card": "apps"
+      },
+      "g178": {
+         "card": "hardware"
+      },
+      "g179": {
+         "card": "hardware"
+      },
+      "g180": {
+         "card": "files"
+      },
+      "g181": {
+         "card": "files"
+      },
+      "g182": {
+         "card": "hardware"
+      },
+      "g183": {
+         "card": "backup"
+      },
+      "g184": {
+         "card": "backup"
+      },
+      "g185": {
+         "card": "migration"
+      },
+      "g186": {
+         "card": "migration"
+      },
+      "g187": {
+         "card": "reset"
+      },
+      "g188": {
+         "card": "update"
+      },
+      "g189": {
+         "card": "model"
+      },
+      "g190": {
+         "card": "reset"
+      },
+      "g191": {
+         "card": "migration"
+      },
+      "g192": {
+         "card": "migration"
+      },
+      "g193": {
+         "dropped": "Learning preferences is what the plugin's remember operation does. It is not Mac help a card can give."
+      },
+      "g194": {
+         "card": "checkup"
+      },
+      "g195": {
+         "card": "checkup"
+      },
+      "g196": {
+         "card": "checkup"
+      },
+      "g197": {
+         "card": "checkup"
+      },
+      "g198": {
+         "card": "checkup"
+      },
+      "g199": {
+         "dropped": "Proposing a new plugin capability is development work, not something that helps a person with their Mac."
+      },
+      "g200": {
+         "card": "checkup"
+      }
+   },
+   "playbook": {
+      "01": {
+         "card": "checkup"
+      },
+      "02": {
+         "card": "checkup"
+      },
+      "03": {
+         "card": "slow"
+      },
+      "04": {
+         "card": "slow"
+      },
+      "05": {
+         "card": "slow"
+      },
+      "06": {
+         "card": "slow"
+      },
+      "07": {
+         "card": "storage"
+      },
+      "08": {
+         "card": "storage"
+      },
+      "09": {
+         "card": "icloud"
+      },
+      "10": {
+         "card": "login-items"
+      },
+      "11": {
+         "card": "apps"
+      },
+      "12": {
+         "card": "browser"
+      },
+      "13": {
+         "card": "files"
+      },
+      "14": {
+         "card": "desktop"
+      },
+      "15": {
+         "card": "desktop"
+      },
+      "16": {
+         "card": "focus"
+      },
+      "17": {
+         "card": "display"
+      },
+      "18": {
+         "card": "battery"
+      },
+      "19": {
+         "card": "wifi"
+      },
+      "20": {
+         "card": "hardware"
+      }
+   },
+   "knowledge": {
+      "claims.json": {
+         "card": "slow"
+      },
+      "continuity.json": {
+         "card": "handoff"
+      },
+      "incident-cases.json": {
+         "card": "calls"
+      },
+      "lifecycle.json": {
+         "card": "apps"
+      },
+      "settings-routes.json": {
+         "card": "calls"
+      },
+      "shortcut-recipes.json": {
+         "card": "shortcuts"
+      },
+      "sources.json": {
+         "dropped": "A list of reference links. Every card now carries its own checked Apple source."
+      },
+      "support.json": {
+         "dropped": "A container file. Each of its 18 entries is mapped on its own under support."
+      }
+   }
+}

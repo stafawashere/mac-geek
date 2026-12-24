@@ -1,0 +1,15 @@
+{
+   "title": "An external screen is blank, fuzzy or not detected",
+   "first": "Check the screen has power, the right input is selected and the cable is firm at both ends.",
+   "next": [
+      "Connect it straight to the Mac, without the hub or dock.",
+      "Open System Settings, Displays. Hold Option to show Detect Displays. Allow the accessory if asked.",
+      "Check how many screens, and what resolution and refresh rate, your Mac model supports.",
+      "For stutter, compare the built-in screen alone."
+   ],
+   "check": "Text is sharp, and the screen comes back after sleep and after reconnecting.",
+   "stop": "Eject drives attached to a dock before unplugging it. Do not use a damaged cable or a cracked screen.",
+   "source": "https://support.apple.com/102501",
+   "reviewed": "2026-12-21",
+   "os": "27"
+}

@@ -1,0 +1,15 @@
+{
+   "title": "Quieter notifications",
+   "first": "Name the one interruption you most want gone, and who must always reach you.",
+   "next": [
+      "In System Settings, Notifications, turn off duplicate or unwanted alerts, sounds and badges. Hide previews on a locked or shared screen.",
+      "In System Settings, Focus, add a Focus and choose allowed people and apps, including time-sensitive alerts.",
+      "Start it by hand. Add a schedule once it works.",
+      "Focus can copy to your other Apple devices, so check that setting."
+   ],
+   "check": "An allowed person or app gets through, and a silenced one stays quiet.",
+   "stop": "Keep sign-in approvals, calendar deadlines and emergency contacts reachable.",
+   "source": "https://support.apple.com/guide/mac-help/mchl613dc43f/mac",
+   "reviewed": "2026-12-21",
+   "os": "27"
+}

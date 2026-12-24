@@ -1,0 +1,50 @@
+{
+"tuned": {
+ "dock icon size": "open-settings-page", "make the dock icons smaller": "open-settings-page",
+ "organize move files into folders": "file-into-folders",
+ "audit these folders": "folder-sizes", "how big is each folder": "folder-sizes", "what is taking space in this folder": "folder-sizes",
+ "clean up my downloads folder": "tidy-folder", "sort my desktop": "tidy-folder", "get rid of old files": "trash-old-files",
+ "delete duplicates": "trash-duplicates", "what is eating my disk": "check-storage", "show me a map of my disk": "show-disk-map", "visualize my disk space": "show-disk-map", "open the disk map": "show-disk-map", "treemap of my downloads": "show-disk-map", "preview the new folder layout before moving anything": "preview-disk-plan", "show me the plan on a map before you move the files": "preview-disk-plan", "free up room": "check-storage",
+ "my computer is sluggish": "check-speed", "everything is laggy": "check-speed", "wifi keeps dropping": "check-network",
+ "is my mac under warranty": "check-warranty", "do I have applecare": "check-warranty", "coverage details": "check-warranty",
+ "which app drains the battery": "check-battery-use", "what is using my battery": "check-battery-use", "why does my mac not sleep": "check-sleep", "mac will not go to sleep": "check-sleep",
+ "battery dies fast": "check-battery", "am I protected": "check-security", "app keeps quitting": "check-crashes",
+ "program is frozen": "force-quit-app", "uninstall zoom": "remove-app", "get rid of an app": "remove-app",
+ "text my friend": "send-message", "write an email": "draft-mail", "remind me to call": "add-reminder",
+ "jot this down": "add-note", "what song is this": "now-playing", "stop the music": "play-or-pause",
+ "make it quieter": "set-volume", "silence my mac": "mute", "night mode": "dark-mode",
+ "stop it going to sleep": "keep-awake", "split screen two apps": "side-by-side", "screen grab": "take-screenshot",
+ "shrink a photo": "resize-picture", "heic to jpg": "convert-picture", "word doc to text": "convert-document",
+ "put things in a zip": "zip-file", "where did my file go": "find-files", "biggest files": "find-big-files",
+ "what did I work on yesterday": "find-recent-files", "printer stuck": "clear-print-queue", "copy text out of an image": "read-picture-text"
+},
+"held_out": {
+ "my hard drive is almost full": "check-storage", "no space left": "check-storage", "why is my laptop so slow": "check-speed",
+ "the internet is not working": "check-network", "cannot get online": "check-network", "battery drains overnight": "check-battery",
+ "is my mac safe": "check-security", "chrome crashed again": "check-crashes", "spotify is hanging": "force-quit-app",
+ "close photoshop": "quit-app", "delete an application": "remove-app", "what programs are running": "list-open-apps",
+ "find a lost document": "find-files", "which files take the most space": "find-big-files", "files I changed this week": "find-recent-files",
+ "organize my documents": "tidy-folder", "rename a bunch of files": "rename-many-files", "extract an archive": "unzip-file",
+ "make a png from a pdf": "convert-picture", "make a picture smaller": "resize-picture", "turn off the sound": "mute",
+ "turn it up": "set-volume", "what is playing": "now-playing", "skip this track": "next-song",
+ "send an imessage": "send-message", "any new emails": "unread-mail", "what is on my calendar today": "calendar-events",
+ "schedule a meeting": "add-event", "add milk to my todo list": "add-reminder", "write down an idea": "add-note",
+ "put two windows next to each other": "side-by-side", "hide everything else": "hide-other-apps", "do not let the screen turn off": "keep-awake",
+ "take a picture of my screen": "take-screenshot", "cancel my print job": "clear-print-queue", "empty folders": "trash-empty-folders",
+ "remove old installers": "trash-installers", "dark theme": "dark-mode", "are there any updates": "check-software", "make the dock disappear": "hide-dock"
+},
+"fresh": {
+ "my macbook got really slow": "check-speed", "what is hogging my storage": "check-storage", "I have no internet": "check-network",
+ "do I have a virus": "check-security", "why did my computer restart by itself": "check-crashes", "how healthy is my battery": "check-battery",
+ "word stopped responding": "force-quit-app", "exit safari": "quit-app", "launch calculator": "open-app",
+ "throw this file away": "trash-file", "remove copies of the same photo": "trash-duplicates", "put my pictures in folders by month": "tidy-folder",
+ "make a folder for school": "new-folder", "compress this folder": "zip-file", "open a zip": "unzip-file",
+ "turn a png into a jpg": "convert-picture", "make this image smaller to email it": "resize-picture", "read this article out loud": "read-text-to-sound",
+ "lower the volume": "set-volume", "no sound please": "mute", "pause the song": "play-or-pause",
+ "what do I have today": "calendar-events", "book a dentist appointment": "add-event", "do not let me forget to buy eggs": "add-reminder",
+ "take a note": "add-note", "message mom": "send-message", "look for an email from the bank": "find-mail",
+ "show two apps side by side": "side-by-side", "less distraction please": "focus-on-app", "clear the dns cache": "refresh-web-lookups",
+ "what mac do I have": "check-hardware", "which version of macos is this": "check-software", "what tabs do I have open": "safari-tabs",
+ "grab the words from this screenshot": "read-picture-text", "is anything waiting to print": "show-print-queue", "find my vacation photos": "find-photos"
+}
+}

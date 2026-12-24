@@ -1,0 +1,8 @@
+{
+   "name": "mac-geek",
+   "version": "1.0.0",
+   "description": "Operates, checks and fixes your Mac: apps and windows, 134 ready-made tasks, diagnosis, and changes that can be undone.",
+   "author": {"name": "mac-geek"},
+   "keywords": ["mac", "macos", "troubleshooting", "automation", "support"],
+   "icon": "./icon.png"
+}

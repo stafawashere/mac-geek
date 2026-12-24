@@ -1,0 +1,15 @@
+{
+   "title": "Signs you should stop using the Mac",
+   "first": "If you see swelling, smoke, a burning smell, liquid or hear a clicking drive, stop. Unplug the power if you can do it safely.",
+   "next": [
+      "Shut down if it is safe. Move it off beds and cushions, and keep it away from anything that can burn.",
+      "For smoke or fire, get away and call emergency services.",
+      "For a clicking or vanishing drive, do not keep retrying. Copy your most important files only if it still reads them.",
+      "Contact Apple or an authorised repair provider and say exactly what happened."
+   ],
+   "check": "The Mac is off, unplugged and somewhere safe until someone qualified has looked at it.",
+   "stop": "Do not charge it, press on a swollen case, open it, or power it on to see if a spill dried.",
+   "source": "https://support.apple.com/guide/macbook-pro/apd9b8f7aa11/mac",
+   "reviewed": "2026-12-21",
+   "os": "27"
+}

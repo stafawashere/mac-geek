@@ -1,0 +1,15 @@
+{
+   "title": "Running out of space",
+   "first": "Open System Settings, General, Storage. Wait for it to finish and write down the free space.",
+   "next": [
+      "Open the largest category with its info button. For big libraries, use the app that owns them.",
+      "Review old installers, Downloads and offline media you can get again. Check app caches only with the app's own button.",
+      "Move big originals to an external drive, open them there and back up. Old phone backups need another good copy first.",
+      "System Data changes by itself. Compare on another day. Allow room for your next big job."
+   ],
+   "check": "Free space has risen. Empty the Trash only after reviewing each item.",
+   "stop": "Never delete unknown system or Library folders, or your only copy. Skip cleaner apps.",
+   "source": "https://support.apple.com/102624",
+   "reviewed": "2026-12-21",
+   "os": "27"
+}

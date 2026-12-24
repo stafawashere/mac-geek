@@ -1,0 +1,11 @@
+<dictionary> {
+  HTTPSEnable : 0
+}
+DNS configuration
+resolver #1
+  nameserver[0] : 10.20.30.1
+  nameserver[1] : 9.9.9.9
+resolver #2
+  nameserver[0] : 8.8.8.8
+Available network connection services in the current set (*=enabled):
+* (Disconnected)   ABC VPN (com.example) "Work"  [VPN:com.example]

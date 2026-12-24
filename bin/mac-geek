@@ -1,0 +1,37 @@
+#!/bin/sh
+# Finds a usable Python without opening the developer tools installer.
+script=$0
+while [ -L "$script" ]; do
+   target=$(readlink "$script")
+   case $target in
+      /*) script=$target ;;
+      *) script=$(dirname "$script")/$target ;;
+   esac
+done
+
+root=$(CDPATH= cd -- "$(dirname -- "$script")/.." && pwd -P)
+tools=${MAC_GEEK_XCODE_SELECT:-/usr/bin/xcode-select}
+search=${MAC_GEEK_PYTHON_SEARCH-/opt/homebrew/bin/python3 /usr/local/bin/python3 /Library/Frameworks/Python.framework/Versions/Current/bin/python3}
+developer=$("$tools" -p 2>/dev/null) || developer=
+cache=${MAC_GEEK_CACHE:-$HOME/Library/Caches/mac-geek}
+compiled=
+case $cache in
+   /*) { [ -d "$cache" ] || mkdir -m 700 "$cache" 2>/dev/null; } && [ -O "$cache" ] && compiled=$cache/compiled ;;
+esac
+
+if [ -n "$compiled" ] && [ -n "$(/usr/bin/find -H "$cache" "$compiled" -prune -perm +022 2>/dev/null)" ]; then
+   compiled=
+fi
+
+for python in ${developer:+"$developer/usr/bin/python3"} $search; do
+   if [ -x "$python" ]; then
+      if [ -n "$compiled" ]; then
+         exec "$python" -X utf8 -X "pycache_prefix=$compiled" -I -S "$root/core/cli.py" "$@"
+      fi
+
+      exec "$python" -X utf8 -I -S -B "$root/core/cli.py" "$@"
+   fi
+done
+
+printf '%s\n' '{"reason":"No Python runtime was found. Continue with guided steps.","status":"unsupported"}'
+exit 3

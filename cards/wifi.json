@@ -1,0 +1,15 @@
+{
+   "title": "Wi-Fi or internet problems",
+   "first": "Try a second website and another device on the same network. That shows whether it is the site, the network or this Mac.",
+   "next": [
+      "Move closer to the router. Check for a big upload, backup or sync using the connection.",
+      "Hold Option, click the Wi-Fi icon in the menu bar and open Wireless Diagnostics.",
+      "Note when drops happen and whether other devices drop too.",
+      "If local files open slowly as well, it is not the internet."
+   ],
+   "check": "Repeat the same task on the same network.",
+   "stop": "Do not turn off a required VPN, filter or firewall. The diagnostics file has network details, so share it only with support.",
+   "source": "https://support.apple.com/guide/mac-help/mchlf4de377f/mac",
+   "reviewed": "2026-12-21",
+   "os": "27"
+}

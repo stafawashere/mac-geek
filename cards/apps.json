@@ -1,0 +1,15 @@
+{
+   "title": "Review, replace or remove apps",
+   "first": "Open Applications and pick one app you are unsure about, or two that do one job. Decide: keep, replace or remove. Seasonal ones count.",
+   "next": [
+      "Check its own settings first. Then compare a built-in app on a copy: speed, price, export, offline use and publisher support.",
+      "Removing it? Export its data, note its licence, use its uninstaller if it has one, else move it to the Trash. Subscriptions keep billing.",
+      "Change a default app with File, Get Info, Open with, Change All. In Get Info, an Intel-only app needs updating or replacing.",
+      "For crashes, save work, note the steps, try a blank file, update the app and turn off its add-ons."
+   ],
+   "check": "Your important file still opens and the task still works.",
+   "stop": "Do not remove security, backup, accessibility or driver software you do not understand. Do not override a malware warning.",
+   "source": "https://support.apple.com/102610",
+   "reviewed": "2026-12-21",
+   "os": "27"
+}

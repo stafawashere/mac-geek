@@ -1,0 +1,9 @@
+{"words": "storage disk full space room", "start": "room", "nodes": {
+ "room": {"test": {"area": "storage", "depth": "glance"}, "branches": [{"fact": "usable_gb", "above": 50, "go": "ask-message"}], "otherwise": "snapshots", "unread": "ask-message"},
+ "snapshots": {"test": {"area": "storage", "depth": "check"}, "branches": [{"fact": "snapshots", "above": 5, "go": "many-snapshots"}], "otherwise": "clean", "unread": "clean"},
+ "ask-message": {"ask": "Which message do you see?", "answers": {"disk is full": "clean", "iCloud is full": "icloud", "none, I want more room": "clean", "no message": "enough"}},
+ "many-snapshots": {"advice": "Snapshots hold deleted files for a while. macOS clears them by itself, so back up and wait a day before deleting more.", "guide": "storage"},
+ "clean": {"advice": "Run diagnose area=storage depth=trace, then offer the largest rows with what each costs to lose, and let the person pick several at once.", "guide": "storage", "stop": "Do not delete anything inside Library that you do not know."},
+ "icloud": {"advice": "iCloud space is separate from the disk. Check it in System Settings, your name, iCloud.", "guide": "icloud"},
+ "enough": {"advice": "There is no message and the disk does not look like the problem.", "guide": "storage"}
+}}

@@ -1,0 +1,15 @@
+{
+   "title": "A short Mac checkup",
+   "first": "Look at free space in System Settings, General, Storage, and write it down with the date.",
+   "next": [
+      "With mac-geek, run observe kind=space, backup, startup, memory, power and processes together, then diagnose area=software depth=check. Then check the last backup date and Software Update.",
+      "On a laptop, check Battery Health. Then name one thing that feels slow or odd, including a setting that changed by itself.",
+      "Pick the riskiest item first, usually a missing backup. Change one thing, then decide whether to keep it.",
+      "Next time, compare under the same conditions. A monthly look is plenty, or when something returns."
+   ],
+   "check": "You have a short note of what you saw, what you changed and whether it helped.",
+   "stop": "If you see swelling, smoke, liquid damage or a disappearing drive, skip the checkup and deal with that first.",
+   "source": "https://support.apple.com/guide/mac-help/mchlp1731/mac",
+   "reviewed": "2026-12-21",
+   "os": "27"
+}

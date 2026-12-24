@@ -1,0 +1,15 @@
+{
+   "title": "What opens when you log in",
+   "first": "Open System Settings, General, Login Items and Extensions, and write down what is listed.",
+   "next": [
+      "Remove one item you know you do not need. Also turn off that app's own start at login option.",
+      "Review background items one by one. Keep backup, security, sync, driver and accessibility helpers. Look up unknown names first. run_recipe startup-item turns off one of your own, with an undo.",
+      "Windows that reopen are separate: untick Reopen windows when you log out. Menu bar icons may be helpers too.",
+      "To test once, hold Shift as you click Log In."
+   ],
+   "check": "Log in again and time how long until you can work. Check sync, backup and sound still behave.",
+   "stop": "Do not delete system or service files by hand, and leave managed items alone.",
+   "source": "https://support.apple.com/guide/mac-help/mh15189/mac",
+   "reviewed": "2026-12-21",
+   "os": "27"
+}

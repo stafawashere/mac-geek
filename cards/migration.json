@@ -1,0 +1,15 @@
+{
+   "title": "Move to a new Mac",
+   "first": "Back up the old Mac and update both Macs. Note the apps, files and sign-ins you cannot do without.",
+   "next": [
+      "Open Migration Assistant on both, or use it during setup of the new Mac. Pick what to bring, or copy a few files for a clean start.",
+      "Reinstall apps that do not run on the new Mac, and check licences.",
+      "Recreate your favourite layout and settings a little at a time.",
+      "Before college or a trip, check offline material and sign-ins."
+   ],
+   "check": "An important file, a key app, your folders and your accounts all work on the new Mac.",
+   "stop": "Keep the old Mac and backup untouched until you have checked. Do not erase it in the same sitting.",
+   "source": "https://support.apple.com/102613",
+   "reviewed": "2026-12-21",
+   "os": "27"
+}

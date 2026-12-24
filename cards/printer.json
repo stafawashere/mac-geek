@@ -1,0 +1,15 @@
+{
+   "title": "Printing is stuck",
+   "first": "Check the printer is on, has paper and ink, shows no error and is on the same network. Check you chose the right printer.",
+   "next": [
+      "Open the print queue from the Dock and resume it if paused.",
+      "Cancel only your own stuck job.",
+      "Print a short page from TextEdit to see if one app is the problem.",
+      "Install updates from Apple or the printer maker."
+   ],
+   "check": "One harmless test page prints once.",
+   "stop": "Do not reset the printing system or remove shared printers as a first step. Ask whoever manages a work printer.",
+   "source": "https://support.apple.com/guide/mac-help/mh14002/mac",
+   "reviewed": "2026-12-21",
+   "os": "27"
+}

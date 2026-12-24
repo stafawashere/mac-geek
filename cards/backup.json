@@ -1,0 +1,15 @@
+{
+   "title": "Protect your files with a backup",
+   "first": "Find the date of your last backup in System Settings, General, Time Machine. If there is none, plug in an external drive you can use just for this.",
+   "next": [
+      "Choose Add Backup Disk and let the first backup finish.",
+      "Test it by restoring one harmless file to a different folder and opening it.",
+      "Syncing such as iCloud is not a backup, because a deletion can sync too. Snapshots kept on your Mac do not survive a dead drive.",
+      "Plan where you would get your files and account access if this Mac was lost."
+   ],
+   "check": "A recent date shows, and a restored test file opens.",
+   "stop": "Do not set up a drive that holds files you have not copied elsewhere. Do not erase anything to make room.",
+   "source": "https://support.apple.com/guide/mac-help/mh35860/mac",
+   "reviewed": "2026-12-21",
+   "os": "27"
+}

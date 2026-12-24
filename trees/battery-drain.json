@@ -1,0 +1,11 @@
+{"words": "battery drain drains draining dies charge", "start": "battery", "nodes": {
+ "battery": {"test": {"area": "power", "depth": "check"}, "branches": [{"fact": "charge_percent", "equals": "none", "go": "no-battery"}, {"finding": "battery-service", "go": "service"}, {"fact": "max_capacity_percent", "below": 80, "go": "worn"}], "otherwise": "energy", "unread": "energy"},
+ "energy": {"test": {"area": "power", "depth": "trace"}, "show": ["top_energy"], "branches": [{"fact": "highest_energy_score", "above": 50, "go": "hungry-program"}], "otherwise": "ask-when", "unread": "ask-when"},
+ "ask-when": {"ask": "When does the battery drain?", "answers": {"while I use it": "in-use", "while it sleeps": "asleep"}},
+ "no-battery": {"advice": "This Mac has no battery."},
+ "service": {"advice": "macOS recommends service for the battery. Book a battery check with Apple.", "guide": "battery", "stop": "If the case bulges or the battery area is hot, stop using and charging it."},
+ "worn": {"advice": "The battery holds less than 80 percent of its first capacity, so shorter use is expected.", "guide": "battery"},
+ "hungry-program": {"advice": "One program is using much more energy than the rest. The last step names it.", "guide": "battery"},
+ "in-use": {"advice": "Lower the screen brightness, turn on Low Power Mode and close video or game apps, then watch an hour of use.", "guide": "battery"},
+ "asleep": {"advice": "Look at what keeps the Mac awake with follow problem=wont-sleep.", "guide": "battery"}
+}}

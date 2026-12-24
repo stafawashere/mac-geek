@@ -1,0 +1,6 @@
+{
+"finder-selection": {"title": "Show which files are selected in Finder", "words": "chosen highlighted these", "inputs": {}, "steps": [{"do": "ask_app", "read": "finder-selection"}], "check": "the app answers the request, or the result says why not", "undo": "nothing to undo", "risk": "read", "needs": ["automation"], "tested": "27.4"},
+"finder-windows": {"title": "List the open Finder windows", "words": "folders which", "inputs": {}, "steps": [{"do": "ask_app", "read": "finder-windows"}], "check": "the app answers the request, or the result says why not", "undo": "nothing to undo", "risk": "read", "needs": ["automation"], "tested": "27.4"},
+"finder-disks": {"title": "List the disks in Finder", "words": "drives usb external eject", "inputs": {}, "steps": [{"do": "ask_app", "read": "finder-disks"}], "check": "the app answers the request, or the result says why not", "undo": "nothing to undo", "risk": "read", "needs": ["automation"], "tested": "27.4"},
+"reveal-in-finder": {"title": "Show a file in Finder", "words": "open folder where select", "inputs": {"path": {"kind": "path"}}, "steps": [{"do": "act_in_app", "act": "finder-reveal", "arguments": ["{path}"]}], "check": "Finder reports the file as selected", "undo": "close the window", "risk": "reversible", "needs": ["automation"], "tested": "27.4"}
+}

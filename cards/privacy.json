@@ -1,0 +1,15 @@
+{
+   "title": "Check what apps and people can access",
+   "first": "Open System Settings, Privacy and Security and pick one area, such as Camera or Microphone.",
+   "next": [
+      "Turn off access for apps that have no reason to have it.",
+      "Look at Location Services, Full Disk Access, Screen Recording, Accessibility and Automation. Each app should have a clear need.",
+      "Run diagnose area=security depth=check to see which sharing services are on. In General, Sharing, keep what you use and know who can connect.",
+      "Also check which accounts and apps are connected to each other."
+   ],
+   "check": "The features you use still work, and nothing unexpected has access.",
+   "stop": "Keep access your accessibility, backup and security tools need. Ask before changing a work or school Mac.",
+   "source": "https://support.apple.com/guide/mac-help/mchl211c911f/mac",
+   "reviewed": "2026-12-21",
+   "os": "27"
+}

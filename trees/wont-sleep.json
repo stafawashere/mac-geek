@@ -1,0 +1,10 @@
+{"words": "sleep sleeping asleep awake wakes waking", "start": "held", "nodes": {
+ "held": {"test": {"area": "power", "depth": "check"}, "show_all": ["awake_holders"], "branches": [{"fact": "keeping_awake_count", "above": 0, "go": "programs"}], "otherwise": "woken", "unread": "ask-lid"},
+ "woken": {"test": {"area": "power", "depth": "check"}, "branches": [{"fact": "last_wake_by", "equals": "a USB device", "go": "usb"}, {"fact": "last_wake_by", "equals": "the network", "go": "network"}], "otherwise": "ask-lid", "unread": "ask-lid"},
+ "ask-lid": {"ask": "Does it sleep when you choose Sleep in the Apple menu?", "answers": {"yes": "timer", "no": "restart"}},
+ "programs": {"advice": "The programs under awake_holders keep the Mac awake, with the minutes each has held it. It stays awake until every one of them has let go, so quitting only some is not enough.", "guide": "battery", "stop": "Leave a backup, a download or a call to finish."},
+ "usb": {"advice": "A USB device woke the Mac last. Unplug accessories one at a time and try again.", "guide": "hardware"},
+ "network": {"advice": "The network woke the Mac last. Look at Wake for network access in System Settings, Battery, Options.", "guide": "battery"},
+ "timer": {"advice": "Sleep works, so the timer is the place to look. Check the Lock Screen settings for when the display turns off.", "guide": "battery"},
+ "restart": {"advice": "Save your work, restart and try again with no accessories plugged in.", "guide": "battery"}
+}}

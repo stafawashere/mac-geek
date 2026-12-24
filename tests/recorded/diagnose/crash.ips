@@ -1,0 +1,2 @@
+{"app_name": "Editor", "bug_type": "309", "timestamp": "2026-12-20"}
+{"exception": {"type": "EXC_CRASH", "signal": "SIGABRT"}, "termination": {"indicator": "Abort trap: 6"}, "faultingThread": 0, "threads": [{"frames": [{"imageIndex": 0, "symbol": "saveFile"}]}], "usedImages": [{"name": "Editor"}]}

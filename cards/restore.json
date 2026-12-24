@@ -1,0 +1,15 @@
+{
+   "title": "Get back a lost or older file",
+   "first": "Look in the Trash and search by name. Note the folder it was in and when you last saw it.",
+   "next": [
+      "If you have a newer version you want to keep, copy it aside first.",
+      "Open the original folder, then open Time Machine and move back to a good date.",
+      "Select only that item and click Restore.",
+      "Many apps also have File, Revert To, Browse All Versions."
+   ],
+   "check": "Open the recovered file and check its contents and date.",
+   "stop": "Do not restore the whole disk for one file. If the drive is failing, get help first.",
+   "source": "https://support.apple.com/guide/mac-help/mh11422/mac",
+   "reviewed": "2026-12-21",
+   "os": "27"
+}

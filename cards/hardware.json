@@ -1,0 +1,15 @@
+{
+   "title": "Check for a hardware or disk fault",
+   "first": "Save your work and check your backup. Then unplug accessories you do not need and see whether the problem stays.",
+   "next": [
+      "Test a hub's device plugged in directly. For sudden restarts or wake trouble, note the time and what was connected.",
+      "Run Apple Diagnostics: shut down, hold the power button until Options appears, then press Command-D. On Intel, hold D at startup.",
+      "For disk errors, use Disk Utility, View, Show All Devices, then First Aid.",
+      "Write down any reference code. A pass does not rule out every fault."
+   ],
+   "check": "The fault follows one accessory or port, or you have a code to give the repair shop.",
+   "stop": "If a drive vanishes, stop writing to it. Swelling, smoke or liquid mean no more tests. Never erase to fix a fault.",
+   "source": "https://support.apple.com/102550",
+   "reviewed": "2026-12-21",
+   "os": "27"
+}

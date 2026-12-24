@@ -1,0 +1,15 @@
+{
+   "title": "Organise, find and de-duplicate files",
+   "first": "Choose one folder, such as Downloads, and sort it by date added. Plan where three items should go, and note where they were, before moving them.",
+   "next": [
+      "Use a few plain folders and names with dates. Keep an Archive. Check iCloud and links before moving folders. Keep records you may owe someone.",
+      "Find things with Spotlight, tags or File, New Smart Folder. Press Shift-Command-5, Options to choose where screenshots go.",
+      "Before calling files duplicates, open both and check edits. Photos has a Duplicates view.",
+      "Open a sample from anything extracted or copied. Give new files time to be indexed. If Finder stalls, try a local folder first."
+   ],
+   "check": "You can find three known files quickly, and each still opens.",
+   "stop": "Smart Folders show real files, so deleting there deletes them. Never delete the only copy.",
+   "source": "https://support.apple.com/guide/mac-help/mchlp2605/mac",
+   "reviewed": "2026-12-21",
+   "os": "27"
+}

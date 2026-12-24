@@ -1,0 +1,12 @@
+Call graph:
+    800 Thread_1   DispatchQueue_1: com.apple.main-thread  (serial)
+    + 800 -[NSApplication run]  (in AppKit) + 396  [0x1]
+    +   600 __CFRunLoopServiceMachPort  (in CoreFoundation) + 160  [0x2]
+    800 Thread_2
+    + 800 start_wqthread  (in libsystem_pthread.dylib) + 8  [0x3]
+
+Sort by top of stack, same collapsed (when >= 5):
+        mach_msg2_trap  (in libsystem_kernel.dylib)        600
+        drawEverything  (in Editor)        200
+
+Binary Images:

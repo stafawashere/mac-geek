@@ -1,0 +1,14 @@
+{
+   "title": "Sound goes to the wrong place or is missing",
+   "first": "Open System Settings, Sound, Output and pick the device you want. Check the volume and that Mute is off.",
+   "next": [
+      "If only one app is wrong, check the speaker choice inside that app.",
+      "For the microphone, use the Input tab and speak. Watch the level move.",
+      "For headphones that are cabled or wireless, disconnect and reconnect them."
+   ],
+   "check": "Play something quiet and hear it from the right place.",
+   "stop": "Turn the volume down before testing, and do not test during an important call.",
+   "source": "https://support.apple.com/guide/mac-help/mchlp2256/mac",
+   "reviewed": "2026-12-21",
+   "os": "27"
+}

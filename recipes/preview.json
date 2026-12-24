@@ -1,0 +1,5 @@
+{
+"preview-documents": {"title": "List the documents open in Preview", "words": "pdf picture windows", "inputs": {}, "steps": [{"do": "see", "app": "Preview", "depth": "1"}], "check": "the windows are read from the app", "undo": "nothing to undo", "risk": "read", "needs": ["accessibility"], "tested": "27.4"},
+"preview-next-page": {"title": "Go to the next page in Preview", "words": "pdf forward", "inputs": {}, "steps": [{"do": "choose_menu", "app": "Preview", "path": "Go > Next Item"}], "check": "the window changes", "undo": "go back one page", "risk": "reversible", "needs": ["accessibility"], "tested": "27.4"},
+"preview-thumbnails": {"title": "Show page thumbnails in Preview", "words": "pdf sidebar pages", "inputs": {}, "steps": [{"do": "choose_menu", "app": "Preview", "path": "View > Thumbnails"}], "check": "the window changes or the menu item is ticked", "undo": "choose View > Hide Sidebar", "risk": "reversible", "needs": ["accessibility"], "tested": "27.4"}
+}

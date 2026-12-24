@@ -1,0 +1,12 @@
+{"words": "crash crashes crashed crashing quits quitting closes", "start": "signature", "nodes": {
+ "signature": {"test": {"area": "app", "depth": "check"}, "branches": [{"fact": "signature", "equals": "broken", "go": "reinstall"}, {"fact": "crashes_30_days", "equals": 0, "go": "no-reports"}], "otherwise": "ask-start", "unread": "ask-start", "no_app": "overview"},
+ "overview": {"test": {"area": "crashes", "depth": "check"}, "branches": [{"finding": "panic", "go": "whole-mac"}, {"fact": "most_crashes_one_app", "above": 0, "go": "name-it"}], "otherwise": "no-reports", "unread": "ask-start"},
+ "ask-start": {"ask": "When does the app crash?", "answers": {"when it opens": "at-open", "with one file": "one-file", "at random": "random"}},
+ "reinstall": {"advice": "The app was changed after it was signed. Delete it and install it again from its maker.", "guide": "apps", "stop": "Check that your files are not kept only inside the app."},
+ "no-reports": {"advice": "macOS kept no crash report for the last 30 days. The app may hang or quit instead of crash.", "guide": "apps"},
+ "whole-mac": {"advice": "The whole Mac crashed, not one app. Unplug accessories, update macOS and back up.", "guide": "hardware"},
+ "name-it": {"advice": "See which app crashed most with diagnose area=crashes depth=check, then follow this problem again with its name in app=.", "guide": "apps"},
+ "at-open": {"advice": "Update the app, then open it with Shift held so it does not reopen its last windows.", "guide": "apps"},
+ "one-file": {"advice": "The file is the likely cause. Copy it, then try the copy in another app.", "guide": "files", "stop": "Keep the original file."},
+ "random": {"advice": "Update the app and macOS, then read the newest report with diagnose area=crashes depth=trace.", "guide": "apps"}
+}}

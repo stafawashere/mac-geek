@@ -1,0 +1,15 @@
+{
+   "title": "What your Mac is and what it can run",
+   "first": "Choose Apple menu, About This Mac, and note the model, chip, memory and macOS. Keep the serial number to yourself.",
+   "next": [
+      "Match the exact model against Apple's specifications for ports, screens and supported macOS.",
+      "Check the accessory or app maker's requirements too.",
+      "To decide on an upgrade, test one task you need. Replace only for a limit that repeats after simpler fixes.",
+      "Memory and storage cannot be added to most recent Macs, so compare before buying."
+   ],
+   "check": "You can point to the line in the specifications that covers your accessory, app or task.",
+   "stop": "Do not buy on a guess about compatibility. Do not post your serial number.",
+   "source": "https://support.apple.com/102767",
+   "reviewed": "2026-12-21",
+   "os": "27"
+}

@@ -1,0 +1,15 @@
+{
+   "title": "A Mac that will not start",
+   "first": "Note what you see: black screen, logo, question mark, lock or a message. Check power, unplug accessories, then hold the power button to restart.",
+   "next": [
+      "On Apple silicon, shut down, hold the power button until startup options appear, pick the disk, hold Shift and continue in Safe Mode.",
+      "On Intel, hold Shift while it starts.",
+      "If it works in Safe Mode, back up, then restart normally and check login items.",
+      "macOS Recovery has Disk Utility. Run First Aid there."
+   ],
+   "check": "It reaches the desktop after a normal restart.",
+   "stop": "Do not erase or reinstall without a second copy of your files. Liquid, swelling or clicking means stop and get service.",
+   "source": "https://support.apple.com/102675",
+   "reviewed": "2026-12-21",
+   "os": "27"
+}

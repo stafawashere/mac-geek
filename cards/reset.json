@@ -1,0 +1,15 @@
+{
+   "title": "Erase a Mac to sell, give away or reuse",
+   "first": "Do not erase yet. Make a second copy of everything you need and open files from it.",
+   "next": [
+      "Confirm you can sign in to your accounts without this Mac, and note app licences and two-step codes.",
+      "If someone else will use it or it gets a new job, check you own it and it is not managed by work or school.",
+      "Then use System Settings, General, Transfer or Reset, Erase All Content and Settings. Older Macs need Apple's other steps.",
+      "Sort out AppleCare and paired accessories."
+   ],
+   "check": "The new setup shows the Hello screen, and your files and accounts work elsewhere.",
+   "stop": "Stop if the copy has not been opened, or if you are unsure of an account. Erasing cannot be undone.",
+   "source": "https://support.apple.com/102773",
+   "reviewed": "2026-12-21",
+   "os": "27"
+}

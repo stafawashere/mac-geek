@@ -1,0 +1,15 @@
+{
+   "title": "Tidy the Dock, Finder, windows and Spaces",
+   "first": "Name one thing that takes too long to find. Then open System Settings, Desktop and Dock.",
+   "next": [
+      "Keep only daily apps in the Dock. Try hiding suggested apps, and undo it if finding things gets harder.",
+      "In Finder, drag favourite folders to the sidebar, pick a view, adjust the toolbar, show the path bar, and press Space to preview.",
+      "For two activities, add a Space in Mission Control, or try tiling or Stage Manager. A hot corner can open Mission Control. Note where windows go on your usual screens.",
+      "Appearance, menu bar icons and widgets are preferences. Keep the ones that answer a question you ask often."
+   ],
+   "check": "Open the same app and file again. It should take fewer steps.",
+   "stop": "Hiding icons or files does not delete or speed anything. Keep status indicators you rely on.",
+   "source": "https://support.apple.com/guide/mac-help/mchlp1119/mac",
+   "reviewed": "2026-12-21",
+   "os": "27"
+}

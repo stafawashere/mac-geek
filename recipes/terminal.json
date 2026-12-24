@@ -1,0 +1,3 @@
+{
+"terminal-tabs": {"title": "List the Terminal tabs and what runs in them", "words": "shell command busy", "inputs": {}, "steps": [{"do": "ask_app", "read": "terminal-tabs"}], "check": "the app answers the request, or the result says why not", "undo": "nothing to undo", "risk": "read", "needs": ["automation"], "tested": "27.4"}
+}

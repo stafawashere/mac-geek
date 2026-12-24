@@ -1,0 +1,9 @@
+{"words": "hang hangs hanging frozen freeze freezes freezing froze stuck unresponsive responding beachball", "start": "running", "nodes": {
+ "running": {"test": {"area": "app", "depth": "glance"}, "branches": [{"fact": "running", "equals": false, "go": "not-running"}], "otherwise": "sample", "unread": "ask-wait", "no_app": "ask-wait"},
+ "sample": {"test": {"area": "app", "depth": "trace"}, "branches": [{"fact": "main_thread_free_percent", "equals": "none", "go": "ask-wait"}, {"fact": "main_thread_free_percent", "below": 10, "go": "stuck"}], "otherwise": "ask-wait", "unread": "ask-wait", "no_app": "ask-wait"},
+ "ask-wait": {"ask": "Does the app answer again after a minute?", "answers": {"yes": "slow-work", "no": "force-quit"}},
+ "not-running": {"advice": "The app is not running now. Open it, and follow this problem again while it hangs.", "guide": "apps"},
+ "stuck": {"advice": "The app was too busy to answer clicks during a one second sample. Wait a minute, because it may be finishing work.", "guide": "apps", "stop": "Do not force quit while it saves."},
+ "slow-work": {"advice": "The app is slow but not stuck. Check memory and the disk with follow problem=slow.", "guide": "slow"},
+ "force-quit": {"advice": "Press Option, Command and Escape, choose the app and select Force Quit.", "guide": "apps", "stop": "Changes you did not save are lost."}
+}}

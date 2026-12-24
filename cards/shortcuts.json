@@ -1,0 +1,15 @@
+{
+   "title": "Build a small shortcut",
+   "first": "Say what starts it, what goes in and what should come out. Then open Shortcuts and create a new one.",
+   "next": [
+      "Add one action at a time and press run to test.",
+      "Use made-up sample data. Show the result on screen before saving or sending anything.",
+      "Try normal, empty and odd input.",
+      "To undo an edit, press Command-Z."
+   ],
+   "check": "It gives the expected result for your samples and does nothing harmful with empty input.",
+   "stop": "Do not add delete, overwrite or send steps until the preview is right. Do not run shortcuts from people you do not trust.",
+   "source": "https://support.apple.com/guide/shortcuts-mac/apd84c576f8c/mac",
+   "reviewed": "2026-12-21",
+   "os": "27"
+}

@@ -1,0 +1,6 @@
+Assertion status system-wide:
+   PreventUserIdleSystemSleep     1
+Listed by owning process:
+   pid 4000001(powerd): [0x0001] 06:36:45 PreventUserIdleSystemSleep named: "Powerd - Prevent sleep while display is on"
+   pid 4000002(Player): [0x0002] 00:10:00 NoIdleSleepAssertion named: "Playing Secret Song"
+   pid 4000003(WindowServer): [0x0003] 00:00:05 UserIsActive named: "tickle"

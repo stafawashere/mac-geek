@@ -1,0 +1,3 @@
+{
+"lock-screen": {"title": "Turn off the screen and lock it", "words": "lock computer display blank black step away", "inputs": {}, "steps": [{"do": "sleep_display"}], "check": "the main display reports that it is asleep", "undo": "press a key and sign in", "risk": "reversible", "needs": [], "tested": null}
+}

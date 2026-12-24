@@ -1,0 +1,11 @@
+{"words": "fan fans hot heat loud noisy warm overheating", "start": "heat", "nodes": {
+ "heat": {"test": {"area": "speed", "depth": "glance"}, "branches": [{"fact": "thermal_state", "equals": "critical", "go": "too-hot"}], "otherwise": "busy", "unread": "busy"},
+ "busy": {"test": {"area": "speed", "depth": "check"}, "show": ["cpu_hottest_c", "gpu_hottest_c", "fans", "top_cpu", "cpu_measured_over", "gpu_percent", "top_gpu"], "branches": [{"fact": "busiest_cpu_percent", "above": 80, "go": "busy-program"}, {"fact": "processor_percent_in_use", "above": 60, "go": "many-programs"}, {"finding": "graphics-busy", "go": "busy-graphics"}], "otherwise": "ask-place", "unread": "ask-place"},
+ "ask-place": {"ask": "Is the Mac on a bed, a cushion or in the sun?", "answers": {"yes": "move-it", "no": "watch-it"}},
+ "too-hot": {"advice": "The Mac is very hot. Save your work, shut it down and let it cool.", "guide": "heat", "stop": "If it smells burnt or the case bulges, unplug it and do not turn it on."},
+ "busy-program": {"advice": "One program is working hard, which explains the heat. The last step names it.", "guide": "heat", "stop": "Do not quit kernel_task, WindowServer or another part of macOS, or a job whose work you need."},
+ "many-programs": {"advice": "Several programs together keep the processor busy. The last step names the busiest. Close the apps you do not need.", "guide": "heat", "stop": "Do not quit kernel_task, WindowServer or another part of macOS, or a job whose work you need."},
+ "busy-graphics": {"advice": "One program is working the graphics processor hard, which can warm the Mac. The last step names it. If it is an app or part of one you can spare, save your work and quit it.", "guide": "heat", "stop": "Do not quit kernel_task, WindowServer or another part of macOS, or a job whose work you need."},
+ "move-it": {"advice": "Move it to a hard, flat surface out of the sun so air can pass.", "guide": "heat"},
+ "watch-it": {"advice": "Nothing busy was found just now. Look again while the fans are loud. Temperatures are read from inside the chip, so a high one under load is not by itself a fault.", "guide": "heat"}
+}}

@@ -1,0 +1,15 @@
+{
+   "title": "A slow or misbehaving web browser",
+   "first": "Save anything typed into web pages. Then reload the problem page, or quit and reopen the browser.",
+   "next": [
+      "Open the site in a private window. If it works there, remove only that site's data in Settings, Privacy, Manage Website Data.",
+      "Turn extensions off one at a time, and check what access each one asks for.",
+      "Bookmark tabs you want and close the rest. Video and live pages cost the most. Profiles keep work and home apart.",
+      "Downloads go where the browser settings say. Change the folder there."
+   ],
+   "check": "Try the same pages again and see whether they load and switch faster.",
+   "stop": "Removing site data signs you out, so know your sign-in first. Do not turn off protections or a required work VPN.",
+   "source": "https://support.apple.com/102564",
+   "reviewed": "2026-12-21",
+   "os": "27"
+}
