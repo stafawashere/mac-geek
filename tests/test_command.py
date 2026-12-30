@@ -2,11 +2,14 @@ import json
 import os
 import stat
 import subprocess
+import sys
 import tempfile
+import threading
 import unittest
 from unittest import mock
 
 import helper
+import cli
 import observe
 import registry
 import store
@@ -54,6 +57,66 @@ class CommandTest(unittest.TestCase):
       self.assertTrue(is_error)
       self.assertEqual(result["status"], "failed")
       self.assertNotIn("private detail", registry.encode(result))
+
+
+class FieldNamesTest(unittest.TestCase):
+   def test_every_other_name_leads_to_a_listed_field(self):
+      for name, others in registry.ALSO_CALLED.items():
+         listed = registry.OPERATIONS[name]["properties"]()
+         for other, (field, _) in others.items():
+            self.assertEqual((other in listed, field in listed), (False, True), (name, other))
+
+      for name, fields in registry.ALSO_SAID.items():
+         for field, values in fields.items():
+            listed = registry.OPERATIONS[name]["properties"]()[field]["enum"]
+            self.assertEqual((set(values) & set(listed), set(values.values()) - set(listed)), (set(), set()))
+
+   def test_near_names_and_values_are_taken_as_the_listed_ones(self):
+      cases = (
+         ("find_element", {"app": "Finder", "words": "Trash"}, {"app": "Finder", "text": "Trash"}),
+         ("press", {"app": "Finder", "title": "Details"}, {"app": "Finder", "control": "any:Details"}),
+         ("press", {"app": "Finder", "title": "button:Save"}, {"app": "Finder", "control": "button:Save"}),
+         ("press", {"app": "Finder", "key": "cmd+n"}, {"app": "Finder", "control": "key:cmd+n"}),
+         ("press", {"app": "Finder", "keys": "key:cmd+n"}, {"app": "Finder", "control": "key:cmd+n"}),
+         ("wait_for", {"app": "Finder", "control": "sheet", "state": "present"}, {"app": "Finder", "control": "sheet", "state": "appears"}),
+      )
+      for name, given, meant in cases:
+         with self.subTest(given=given):
+            self.assertEqual(registry.understood(name, given), meant)
+
+      found, listed = (registry.respond("find_recipe", {field: "zip a file"})[0] for field in ("query", "words"))
+      self.assertEqual((found["status"], found["recipes"]), ("ok", listed["recipes"]))
+
+   def test_two_names_for_one_field_are_refused_and_a_strange_one_is_named(self):
+      for fields in ({"query": "zip", "words": "mail"}, {"query": "zip", "search": "mail"}):
+         self.assertEqual(registry.respond("find_recipe", fields)[0]["status"], "refused")
+
+      result, _ = registry.respond("windows", {"colour": "red"})
+      self.assertEqual(result["status"], "refused")
+      self.assertTrue(result["reason"].startswith("windows has no field colour. Use: windows"), result)
+
+   def test_fields_can_come_as_one_json_table(self):
+      self.assertEqual(cli.parse(['{"app":"Finder","limit":60}']), {"app": "Finder", "limit": "60"})
+      self.assertEqual(cli.parse(['{"steps":[{"do":"see"}]}']), {"steps": '[{"do": "see"}]'})
+      for damaged in ('{"app":"Finder","app":"Mail"}', '{"app":', "{}x", '{"app":' + "[" * 100000):
+         self.assertIsNone(cli.parse([damaged]), damaged)
+
+      self.assertEqual(registry.respond("windows", cli.parse(['{"app":true}']))[0]["status"], "refused")
+
+   def test_an_area_without_a_depth_is_checked(self):
+      with mock.patch("diagnose.examine", side_effect=RuntimeError) as examined:
+         registry.respond("diagnose", {"area": "storage"})
+
+      examined.assert_called_once_with("storage", "check", None)
+
+
+class StartTest(unittest.TestCase):
+   def test_a_search_loads_nothing_that_only_other_work_needs(self):
+      code = "import sys; sys.path.insert(0, 'core'); import registry; found = registry.respond('find_recipe', {'words': 'zip a file'})[0]; print(found['status'], *sys.modules)"
+      done = subprocess.run([sys.executable, "-B", "-I", "-S", "-c", code], cwd=helper.ROOT, env=os.environ, capture_output=True, text=True, timeout=30)
+      status, *loaded = done.stdout.split()
+      self.assertEqual((status, "catalogue" in loaded), ("ok", True), done.stderr)
+      self.assertEqual(sorted({"datetime", "platform", "plistlib", "secrets", "shutil", "subprocess", "tempfile"}.intersection(loaded)), [])
 
 
 class LauncherTest(unittest.TestCase):
@@ -127,6 +190,35 @@ class LauncherTest(unittest.TestCase):
          result, _ = helper.mac_geek("observe", "kind=memory", MAC_GEEK_XCODE_SELECT=missing, MAC_GEEK_PYTHON_SEARCH=other)
 
       self.assertEqual(result, {"used": "other"})
+
+
+class SideBySideTest(unittest.TestCase):
+   def readers(self):
+      def refused():
+         raise observe.Unread("denied")
+
+      def broken():
+         raise KeyError("x")
+
+      return ((("a", "b"), lambda: {"a": 1, "b": None}), (("c",), refused), (("d",), broken), (("e",), lambda: {"e": observe.Unread("timed_out")}), (("f",), lambda: {"f": []}))
+
+   def test_the_answer_is_the_same_as_one_after_the_other(self):
+      told, told_too = {}, {}
+      self.assertEqual(observe.collect(self.readers(), told, at_once=4), observe.collect(self.readers(), told_too))
+      self.assertEqual((told, list(told)), (told_too, list(told_too)))
+
+   def test_readings_wait_side_by_side(self):
+      together = threading.Barrier(3, timeout=5)
+      meeting = tuple(((name,), lambda name=name: {name: together.wait() >= 0}) for name in "abc")
+      self.assertEqual(observe.collect(meeting, at_once=3)["facts"], {"a": True, "b": True, "c": True})
+
+   def test_a_diagnosis_reads_side_by_side(self):
+      import diagnose
+
+      with mock.patch("observe.collect", return_value={"status": "ok", "facts": {}, "missing": []}) as collected:
+         diagnose.examine("speed", "glance")
+
+      self.assertEqual(collected.call_args.kwargs, {"at_once": diagnose.AT_ONCE})
 
 
 class CollectTest(unittest.TestCase):

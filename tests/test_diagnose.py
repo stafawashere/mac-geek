@@ -2,6 +2,7 @@
 import json
 import os
 import plistlib
+import struct
 import subprocess
 import tempfile
 import time
@@ -10,6 +11,7 @@ from unittest import mock
 
 import helper
 import diagnose
+import memory
 import observe
 import registry
 from diagnosis import folders, network, power, reports
@@ -37,7 +39,7 @@ def normal(command):
       "ps": "4000011\n4000012\n", "ping": "4 packets transmitted, 4 packets received, 0.0% packet loss", "dig": ";; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: 1",
       "diskutil": plistlib.dumps({"Snapshots": [{}, {}]}).decode(), "fdesetup": "FileVault is Off.\n", "socketfilterfw": "Firewall is enabled. (State = 1)",
       "csrutil": "System Integrity Protection status: enabled.", "xprotect": "Version: 5380 Installed: 2026-12-19 06:29:05 +0000", "profiles": "MDM enrollment: No",
-      "mdls": "kMDItemLastUsedDate = 2020-01-01 00:00:00 +0000\nkMDItemLastUsedDate = (null)\n", "softwareupdate": "* Label: macOS 27.5\n\tAction: restart,\n",
+      "mdls": "kMDItemLastUsedDate = 2020-01-01 00:00:00 +0000\nkMDItemLastUsedDate = (null)\n",
       "du": "100\t/x/a\n400000\t/x\n", "file": "Mach-O universal binary [x86_64] [arm64]", "lsof": "p1\nfcwd\nf1\n", "launchctl": "PID\tStatus\tLabel\n",
    }
    if tool == "spctl":
@@ -46,7 +48,43 @@ def normal(command):
    return (spoken[tool], "", 0) if tool in spoken else ("", command[-1] + ": valid on disk", 0)
 
 
-class Case(unittest.TestCase):
+MADE_FOR = {
+   "intel": b"\xcf\xfa\xed\xfe" + struct.pack("<I", 0x01000007),
+   "apple": b"\xcf\xfa\xed\xfe" + struct.pack("<I", 0x0100000C),
+   "both": b"\xca\xfe\xba\xbe" + struct.pack(">I", 2) + struct.pack(">5I", 0x01000007, 3, 0, 0, 0) + struct.pack(">5I", 0x0100000C, 0, 0, 0, 0),
+   "script": b"#!/bin/sh\n",
+}
+
+
+def make_app(path, made_for, version="1.0", inner="Contents", version_field="CFBundleShortVersionString"):
+   os.makedirs(os.path.join(path, inner, "MacOS"))
+   with open(os.path.join(path, inner, "Info.plist"), "wb") as info:
+      plistlib.dump({"CFBundleExecutable": "program", version_field: version}, info)
+
+   with open(os.path.join(path, inner, "MacOS", "program"), "wb") as program:
+      program.write(MADE_FOR[made_for])
+
+
+MACOS_UPDATE = {"Display Name": "macOS 27.5", "MobileSoftwareUpdate": True}
+
+
+class Case(helper.DataFolder):
+   def update_file(self, settings):
+      path = os.path.join(os.path.dirname(self.data), "updates.plist")
+      with open(path, "wb") as saved:
+         plistlib.dump(settings, saved)
+
+      self.patch("diagnosis.security.UPDATES", path)
+
+      return path
+
+   def app_folder(self):
+      holder = tempfile.TemporaryDirectory()
+      self.addCleanup(holder.cleanup)
+      self.patch("diagnosis.software.PLACES", (holder.name,))
+
+      return holder.name
+
    def patch(self, target, *arguments, **options):
       patcher = mock.patch(target, *arguments, **options)
       self.addCleanup(patcher.stop)
@@ -63,9 +101,15 @@ class Case(unittest.TestCase):
       self.patch("subprocess.run", side_effect=fake)
 
    def setUp(self):
+      super().setUp()
       self.patch("diagnosis.speed.GROWTH_SECONDS", 0)
       self.patch("diagnosis.activity.WINDOW_SECONDS", 0)
       self.patch("diagnosis.programs.footprint", return_value=300 * 1024**2)
+      self.update_file({"RecommendedUpdates": [MACOS_UPDATE]})
+      folder = self.app_folder()
+      make_app(os.path.join(folder, "Old Tool.app"), "intel")
+      make_app(os.path.join(folder, "Player.app"), "apple")
+      make_app(os.path.join(folder, "Player.app", "Contents", "Library", "Packed Helper.app"), "intel")
 
    def run_area(self, area, depth="trace"):
       return diagnose.diagnose(area, depth, "Finder" if area == "app" else None)
@@ -318,6 +362,50 @@ class Areas(Case):
       self.assertIsNone(storage.again([{"name": "uv downloads", "gb": 3.0, "frees_at_least_gb": 0.2}]))
       self.assertIn("2.2 GB can be made", storage.again([{"name": "uv downloads", "gb": 3.0, "frees_at_least_gb": 0.2}, {"name": "npm downloads", "gb": 2.0}]))
 
+   def test_the_app_list_holds_each_app_once_with_what_it_is_made_for(self):
+      from diagnosis import software
+
+      folder = self.app_folder()
+      make_app(os.path.join(folder, "Tools", "Deep.app"), "both", "2.0")
+      make_app(os.path.join(folder, "Only Intel.app"), "intel")
+      make_app(os.path.join(folder, "Script.app"), "script", "7", version_field="CFBundleVersion")
+      make_app(os.path.join(folder, "Phone.app"), "apple", "3.1", inner="WrappedBundle")
+      os.makedirs(os.path.join(folder, "Empty.app"))
+      elsewhere = self.app_folder()
+      make_app(os.path.join(elsewhere, "Elsewhere.app"), "apple")
+      os.symlink(os.path.join(elsewhere, "Elsewhere.app"), os.path.join(folder, "Elsewhere.app"))
+      self.patch("diagnosis.software.PLACES", (folder,))
+
+      found = {app["name"]: (app["version"], app["is_intel_only"]) for app in software.installed()}
+
+      self.assertEqual(found, {"Deep": ("2.0", False), "Only Intel": ("1.0", True), "Script": ("7", False), "Phone": ("3.1", False), "Empty": (None, False)})
+
+   def test_the_waiting_updates_are_read_without_starting_a_check(self):
+      asked = []
+      self.commands(lambda command: asked.append(os.path.basename(command[0])) or normal(command))
+      for waiting, expected in (([], (0, 0)), ([{"Display Name": "SF Symbols"}, MACOS_UPDATE], (2, 1))):
+         with self.subTest(waiting=len(waiting)):
+            self.update_file({"RecommendedUpdates": waiting})
+            facts = self.run_area("software")["facts"]
+            self.assertEqual((facts["updates_known"], facts["updates_needing_restart"]), expected)
+
+      self.assertIn("mdls", asked)
+      self.assertNotIn("softwareupdate", asked)
+
+   def test_a_file_without_a_list_is_not_read_as_no_updates(self):
+      self.commands(normal)
+      self.update_file({})
+      self.assertIn("updates_known", self.run_area("software")["missing"])
+
+   def test_one_closed_folder_does_not_hide_the_other_apps(self):
+      from diagnosis import software
+
+      folder = self.app_folder()
+      make_app(os.path.join(folder, "Open.app"), "apple")
+      os.makedirs(os.path.join(folder, "Closed"), mode=0)
+
+      self.assertEqual([app["name"] for app in software.installed()], ["Open"])
+
    def test_apps_without_a_date_are_never_called_unused(self):
       from diagnosis import software
 
@@ -376,14 +464,22 @@ class Areas(Case):
                   self.assertEqual(result["reasons"][name], status)
 
    def test_denied_commands_are_named_denied(self):
+      os.chmod(self.update_file({}), 0)
+      closed = self.app_folder()
+      os.chmod(closed, 0)
+      self.addCleanup(os.chmod, closed, 0o700)
       self.assert_unread(lambda command: ("", "Operation not permitted", 1 if "ping" not in command[0] else 77), "denied")
 
    def test_failed_commands_are_unavailable(self):
       """The output looks right, so only the exit code tells that it cannot be trusted."""
+      self.app_folder()
+      self.update_file({})
       self.assert_unread(lambda command: ("" if "du" in command[0] else normal(command)[0], "it broke", 70), "unavailable")
 
    def test_silent_commands_are_not_read_as_nothing_found(self):
       self.patch("diagnosis.folders.measure", return_value=(0, "timed_out"))
+      self.app_folder()
+      self.update_file({})
       self.assert_unread(lambda command: ("", "", 0), None)
 
    def test_no_way_out_is_an_answer(self):
@@ -450,20 +546,16 @@ class Engine(Case):
 
    def test_a_slow_app_list_does_not_hide_the_waiting_updates(self):
       clock = [0.0]
-      needed = {"system_profiler": 20, "softwareupdate": 1.5}
+      read_folder = os.scandir
 
-      def slow(command, **options):
-         cost = needed.get(os.path.basename(command[0]), 0)
-         clock[0] += min(cost, options["timeout"])
-         if cost > options["timeout"]:
-            raise subprocess.TimeoutExpired(command, options["timeout"])
+      def slow_folder(path):
+         clock[0] += 8.1
 
-         output, errors, code = normal(command)
+         return read_folder(path)
 
-         return subprocess.CompletedProcess(command, code, output, errors)
-
+      self.commands(normal)
       self.patch("time.monotonic", side_effect=lambda: clock[0])
-      self.patch("subprocess.run", side_effect=slow)
+      self.patch("diagnosis.software.os.scandir", side_effect=slow_folder)
       result = self.run_area("software", "check")
 
       self.assertIn("apps_installed", result["missing"])
@@ -509,6 +601,177 @@ class Engine(Case):
       )
       self.patch("diagnosis.programs.program", side_effect=lambda identifier, name: {20: "Recorder"}.get(identifier, name))
       self.assertEqual(power.parse_holders(output), [{"name": "Player", "minutes": 1844}, {"name": "coreaudiod", "minutes": 205, "for": "Recorder"}])
+
+
+class KeptSizesTest(Case):
+   def home_folders(self, **sizes):
+      """Stand-in folders. A size alone is a whole folder, and a size with a state is one that was cut short."""
+      from diagnosis import storage
+
+      home = os.path.expanduser("~")
+      given = {os.path.join(home, name.replace("__", "/")): size if isinstance(size, tuple) else (size, "whole") for name, size in sizes.items()}
+      self.patch("diagnosis.folders.children", side_effect=lambda folder: sorted(path for path in given if os.path.dirname(path) == folder))
+      self.patch("diagnosis.folders.measure", side_effect=lambda path, until: given[path])
+
+      return storage
+
+   def test_a_folder_that_is_not_finished_keeps_its_earlier_size_and_day(self):
+      storage = self.home_folders(Downloads=4e9, Library__Big=47e9)
+      storage.biggest(38)
+      storage = self.home_folders(Downloads=5e9, Library__Big=(1e9, "timed_out"))
+      found = storage.biggest(5)
+      today = time.strftime("%Y-%m-%d")
+      self.assertEqual(found["biggest_folders"], [{"name": "Library, Big", "gb": 47.0, "whole": True, "measured": today}, {"name": "Downloads", "gb": 5.0, "whole": True}])
+      self.assertEqual((found["every_folder_measured"], found["folders_not_finished"]), (True, []))
+
+   def test_a_folder_never_finished_keeps_the_most_that_was_seen(self):
+      self.home_folders(Large=(9e9, "timed_out")).biggest(38)
+      found = self.home_folders(Large=(2e9, "timed_out")).biggest(5)
+      self.assertEqual(found["biggest_folders"], [{"name": "Large", "gb": 9.0, "whole": False}])
+      self.assertEqual((found["every_folder_measured"].status, found["folders_not_finished"]), ("timed_out", ["Large"]))
+
+   def test_a_folder_that_shrank_is_told_at_its_new_size(self):
+      self.home_folders(Large=9e9).biggest(38)
+      self.assertEqual(self.home_folders(Large=2e9).biggest(5)["biggest_folders"], [{"name": "Large", "gb": 2.0, "whole": True}])
+      self.assertEqual(self.home_folders(Large=(1e9, "timed_out")).biggest(5)["biggest_folders"][0]["gb"], 2.0)
+
+   def outside_sizes(self, storage, **sizes):
+      names = {"/x/" + name: name for name in sizes}
+      given = {"/x/" + name: size if isinstance(size, tuple) else (size, "whole") for name, size in sizes.items()}
+      self.patch("diagnosis.storage.outside_places", return_value=names)
+      inside = folders.measure
+      self.patch("diagnosis.folders.measure", side_effect=lambda path, until: given[path] if path in given else inside(path, until))
+
+   def test_places_outside_the_home_folder_are_told_with_what_nothing_explains(self):
+      storage = self.home_folders(Downloads=40e9)
+      self.outside_sizes(storage, tmp=(76e9, "timed_out"), opt=2e9, small=1e6)
+      self.patch("diagnosis.storage.space.volume", return_value={"free_gb": 90.0, "total_gb": 494.0})
+
+      found = storage.with_outside(storage.biggest, 5)
+
+      self.assertEqual(found["outside_home"], [{"name": "tmp", "gb": 76.0, "whole": False}, {"name": "opt", "gb": 2.0, "whole": True}])
+      self.assertEqual(found["not_explained_gb"], 286.0)
+
+   def test_nothing_is_called_unexplained_when_the_home_folder_was_not_read(self):
+      storage = self.home_folders(Downloads=(0, "denied"))
+      self.outside_sizes(storage, opt=2e9)
+      self.assertNotIn("not_explained_gb", storage.with_outside(storage.biggest, 5))
+
+   def test_sizes_outside_and_inside_the_home_folder_are_kept_apart(self):
+      storage = self.home_folders(Downloads=4e9)
+      self.outside_sizes(storage, tmp=70e9)
+      storage.biggest(38)
+      day = storage.remembered()["full_at"]
+      storage.outside(5)
+      storage.biggest(5)
+      kept = storage.remembered()
+      self.assertEqual((sorted(size["bytes"] for size in kept["folders"].values()), kept["full_at"]), ([4e9, 70e9], day))
+
+      self.outside_sizes(storage, tmp=(1e9, "timed_out"))
+      self.assertEqual(storage.outside(5)[0]["gb"], 70.0)
+
+   def test_what_could_be_read_of_a_partly_closed_place_is_remembered(self):
+      storage = self.home_folders()
+      self.outside_sizes(storage, Library=(6e9, "denied"))
+      storage.outside(38)
+      self.outside_sizes(storage, Library=(0, "timed_out"))
+      self.assertEqual(storage.outside(5), [{"name": "Library", "gb": 6.0, "whole": False}])
+
+   def test_much_temporary_and_much_unexplained_room_is_said(self):
+      from diagnosis import storage
+
+      rows = [{"name": storage.OUTSIDE[storage.TEMPORARY], "gb": 76.0, "whole": False}]
+      self.assertIn("at least 76.0 GB", storage.left_behind(rows))
+      self.assertIn("held 76.0 GB on 2026-12-01", storage.left_behind([{**rows[0], "whole": True, "measured": "2026-12-01"}]))
+      self.assertIn("96.0 GB in use", storage.not_explained(96.0))
+      self.assertEqual((storage.left_behind([{**rows[0], "gb": 9.9}]), storage.left_behind([]), storage.not_explained(59.9)), (None, None, None))
+
+   def test_the_temporary_files_of_this_account_are_among_the_places(self):
+      from diagnosis import storage
+
+      with mock.patch("os.confstr", return_value="/private/var/folders/ab/cd/T/"), mock.patch("os.path.isdir", side_effect=lambda path: path != "/opt"):
+         places = storage.outside_places()
+
+      self.assertEqual(places["/private/var/folders/ab/cd"], "Temporary files of apps in /private/var/folders")
+      self.assertEqual(set(places) - {"/private/var/folders/ab/cd"}, set(storage.OUTSIDE) - {"/opt"})
+
+   def test_a_home_measured_before_the_other_places_is_measured_in_full_once_more(self):
+      storage = self.home_folders(Downloads=4e9)
+      self.outside_sizes(storage, tmp=70e9)
+      storage.biggest(38)
+      self.assertEqual(storage.folder_seconds(), storage.FULL_SECONDS)
+      storage.outside(38)
+      self.assertEqual(storage.folder_seconds(), storage.QUICK_SECONDS)
+
+   def test_what_fills_a_folder_is_followed_down_while_one_part_holds_half(self):
+      rows = "2\t/x/data/a/one\n60\t/x/data/a/two\n70\t/x/data/a\n10\t/x/data/b\n90\t/x/data\n100\t/x\n"
+      self.patch("subprocess.run", return_value=mock.Mock(stdout=rows.encode()))
+      self.assertEqual(folders.mostly("/x", time.monotonic() + 5), (("/x/data/a/two", 60 * 1024), []))
+
+      even = "40\t/x/a\n30\t/x/b\n20\t/x/c\n5\t/x/d\n100\t/x\n"
+      self.patch("subprocess.run", return_value=mock.Mock(stdout=even.encode()))
+      self.assertEqual(folders.mostly("/x", time.monotonic() + 5), (("/x", 100 * 1024), [("/x/a", 40 * 1024), ("/x/b", 30 * 1024), ("/x/c", 20 * 1024)]))
+
+      self.patch("subprocess.run", side_effect=subprocess.TimeoutExpired("du", 1))
+      self.assertIsNone(folders.mostly("/x", time.monotonic() + 5))
+
+   def test_the_largest_simulators_say_what_fills_them(self):
+      from diagnosis import places
+
+      devices = [{"name": "Tablet", "dataPathSize": 26e9, "state": "Booted", "dataPath": "/s/1"}, {"name": "Phone", "dataPathSize": 2e9, "state": "Shutdown", "dataPath": "/s/2"}, {"name": "Empty", "dataPathSize": 1e6, "state": "Shutdown", "dataPath": "/s/3"}]
+      self.patch("diagnosis.places.run", return_value=json.dumps({"devices": {"iOS": devices}}))
+      inside = {"/s/1": (("/s/1/Library/Posters", 16e9), [("/s/1/Library/Posters/61", 9e9), ("/s/1/Library/Posters/62", 1e6)]), "/s/2": (("/s/2", 2e9), [("/s/2/Library", 9e8)])}
+      self.patch("diagnosis.folders.mostly", side_effect=lambda path, until: inside[path])
+
+      found = places.inside_simulators()
+
+      self.assertEqual((found["status"], found["count"]), ("ok", 3))
+      self.assertEqual(found["simulators"], [
+         {"name": "Tablet", "gb": 26.0, "booted": True, "mostly": "Library, Posters", "mostly_gb": 16.0, "largest": [{"name": "61", "gb": 9.0}]},
+         {"name": "Phone", "gb": 2.0, "booted": False, "largest": [{"name": "Library", "gb": 0.9}]},
+      ])
+
+      inside["/s/2"] = None
+      found = places.inside_simulators()
+      self.assertEqual((found["status"], found["simulators"][1]), ("partial", {"name": "Phone", "gb": 2.0, "booted": False}))
+
+   def test_parts_of_a_cut_off_folder_are_counted_once(self):
+      self.assertEqual(folders.total("5\t/x/a/b\n10\t/x/a\n7\t/x/ab/d\n"), (7, 17))
+
+   def test_the_first_check_and_one_a_week_take_the_time_to_measure_everything(self):
+      storage = self.home_folders(Large=9e9)
+      self.outside_sizes(storage, tmp=2e9)
+      self.assertEqual((storage.seconds("check", 9), storage.folder_seconds()), (storage.FULL_CHECK_SECONDS, storage.FULL_SECONDS))
+      storage.with_outside(storage.biggest, storage.folder_seconds())
+      self.assertEqual((storage.seconds("check", 9), storage.folder_seconds()), (9, storage.QUICK_SECONDS))
+      storage.biggest(storage.folder_seconds())
+      later = time.time() + 8 * 86400
+      with mock.patch("diagnosis.storage.now", return_value=later):
+         self.assertEqual(storage.folder_seconds(), storage.FULL_SECONDS)
+
+   def test_a_full_measurement_that_was_given_less_time_is_done_again(self):
+      storage = self.home_folders(Large=9e9)
+      self.patch("observe.deadline", time.monotonic() + 3)
+      storage.biggest(storage.FULL_SECONDS)
+      self.assertEqual(storage.folder_seconds(), storage.FULL_SECONDS)
+
+   def test_a_check_gets_the_time_its_area_asks_for(self):
+      limits = []
+      self.patch("diagnosis.storage.seconds", return_value=77)
+      self.patch("observe.collect", side_effect=lambda chosen, reasons, at_once: limits.append(observe.deadline - time.monotonic()) or {"status": "ok", "facts": {}, "missing": []})
+      diagnose.examine("storage", "check")
+      self.assertAlmostEqual(limits[0], 77, delta=1)
+
+   def test_sizes_that_cannot_be_kept_do_not_stop_the_check(self):
+      storage = self.home_folders(Large=9e9)
+      self.patch("diagnosis.storage.Store.locked", side_effect=Refusal("busy", "Another one is at work."))
+      self.assertEqual(storage.biggest(5)["biggest_folders"][0]["gb"], 9.0)
+
+   def test_forget_deletes_the_kept_sizes(self):
+      storage = self.home_folders(Large=9e9)
+      storage.biggest(38)
+      self.assertEqual((storage.clear(), storage.clear(), storage.remembered()["folders"]), (1, 0, {}))
+      self.assertIn(("folder_sizes", "diagnosis.storage"), memory.KEPT_ELSEWHERE)
 
 
 if __name__ == "__main__":

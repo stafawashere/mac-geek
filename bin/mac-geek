@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/bin/dash
 # Finds a usable Python without opening the developer tools installer.
 script=$0
 while [ -L "$script" ]; do
@@ -9,10 +9,22 @@ while [ -L "$script" ]; do
    esac
 done
 
-root=$(CDPATH= cd -- "$(dirname -- "$script")/.." && pwd -P)
+case $script in
+   */*) here=${script%/*} ;;
+   *) here=. ;;
+esac
+
+root=$(CDPATH= cd -- "$here/.." && pwd -P)
 tools=${MAC_GEEK_XCODE_SELECT:-/usr/bin/xcode-select}
+chosen=/var/db/xcode_select_link
 search=${MAC_GEEK_PYTHON_SEARCH-/opt/homebrew/bin/python3 /usr/local/bin/python3 /Library/Frameworks/Python.framework/Versions/Current/bin/python3}
-developer=$("$tools" -p 2>/dev/null) || developer=
+if [ -z "${MAC_GEEK_XCODE_SELECT:-}${DEVELOPER_DIR:-}" ] && [ -x "$chosen/usr/bin/python3" ]; then
+   # The answer of xcode-select -p without starting it
+   developer=$chosen
+else
+   developer=$("$tools" -p 2>/dev/null) || developer=
+fi
+
 cache=${MAC_GEEK_CACHE:-$HOME/Library/Caches/mac-geek}
 compiled=
 case $cache in
@@ -22,6 +34,21 @@ esac
 if [ -n "$compiled" ] && [ -n "$(/usr/bin/find -H "$cache" "$compiled" -prune -perm +022 2>/dev/null)" ]; then
    compiled=
 fi
+
+front=$cache/front-926a9f939e8771c8
+case ${1:-} in
+   find_element | find_recipe | guide | observe | recall | see | windows)
+      if [ -n "$compiled" ] && [ "${MAC_GEEK_ENGINE:-on}" != off ] && [ -x "$front" ] && [ -O "$front" ]; then
+         "$front" "$cache" "$root" "$PPID" "$@"
+         code=$?
+         # Only the front itself ends with these, and 141 says that the reader of the answer has gone
+         case $code in
+            100 | 101 | 102) exit $((code - 100)) ;;
+            141) exit 141 ;;
+         esac
+      fi
+      ;;
+esac
 
 for python in ${developer:+"$developer/usr/bin/python3"} $search; do
    if [ -x "$python" ]; then

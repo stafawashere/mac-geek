@@ -79,6 +79,7 @@ ACTS = {
    "messages-send": ("messages", "send"),
 }
 FINAL_ACTS = ("messages-send",)
+ANSWER_SECONDS = 3
 NUMBERS = {
    "(-1743)": ("denied", "macOS does not allow this app to be controlled. The person can allow it under Privacy & Security, Automation."),
    "(-1744)": ("denied", "macOS still has to ask the person whether this app may be controlled."),
@@ -102,7 +103,18 @@ def number_of(word):
 
 
 def permission(bundle):
-   """Whether macOS lets us control an app, asked without showing its prompt."""
+   """Whether macOS lets us control an app, asked without showing its prompt. macOS waits without end for an app that hangs, so the asking is left behind then."""
+   import threading
+
+   answer = []
+   asking = threading.Thread(target=lambda: answer.append(ask_macos(bundle)), daemon=True)
+   asking.start()
+   asking.join(ANSWER_SECONDS)
+
+   return answer[0] if answer else "no_answer"
+
+
+def ask_macos(bundle):
    services = ctypes.CDLL("/System/Library/Frameworks/CoreServices.framework/CoreServices")
    services.AECreateDesc.argtypes = [ctypes.c_uint32, ctypes.c_char_p, ctypes.c_long, ctypes.POINTER(Descriptor)]
    services.AEDeterminePermissionToAutomateTarget.argtypes = [ctypes.POINTER(Descriptor), ctypes.c_uint32, ctypes.c_uint32, ctypes.c_ubyte]
@@ -149,6 +161,9 @@ def prepare(pack, verb="", can_open=True):
    if found == "not_running" and can_open and app is not SYSTEM_EVENTS:
       apps.open_app(app[1])
       found = permission(app[1])
+
+   if found == "no_answer":
+      raise Refusal("timed_out", app[0] + " is not answering. Quit it, open it again and try once more.")
 
    if found == "denied":
       raise Refusal("denied", "macOS does not allow Claude to control " + app[0] + ". The person can allow it under Privacy & Security, Automation.")

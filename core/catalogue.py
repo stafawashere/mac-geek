@@ -1,13 +1,10 @@
 """Ready-made tasks kept as data. Every plan is worked out before anything happens, and what needs a yes is shown first."""
 import collections
-import datetime
 import functools
 import json
 import math
 import os
-import platform
 import re
-
 import actions
 import consent
 import drive
@@ -37,7 +34,10 @@ PLAIN = frozenset("a again am an any did get go got have make there thing things
 GOOD = (*drive.GOOD, "partial", "applied", "already_set")
 UNCHANGED = ("already_open", "already_there", "already_set")
 # Too common to say what a request is about. A recipe that shares only these with a longer request is not offered.
-GENERAL = ("computer", "off", "pause", "put", "turn")
+GENERAL = ("all", "computer", "off", "pause", "put", "turn", "using")
+# A recipe that fits less than half as well as the best one is noise
+LEAST_SHARE = 0.5
+FAN_WORDS = frozenset("fan fans cool cooler cooling hot heat heating overheating warm temperature loud noise noisy quiet quieter blast".split())
 # Apps with recipes of their own, which are only offered when the request names them
 NAMED = ("spotify",)
 
@@ -273,6 +273,14 @@ def plan_headphones(fields):
    return Plan(risk.REVERSIBLE, ["Sound goes to " + where + " while " + device + " is connected. Send the sound to " + device + "."], None, True), {"direction": "output", "device": device}
 
 
+def plan_speed(fields):
+   import tasks
+
+   line = "Download from Apple and upload to Apple for about %d seconds. On a fast line that is several hundred MB, so not on a phone's connection." % tasks.SPEED_SECONDS
+
+   return Plan(risk.READ, [line], None, True), fields
+
+
 def plan_timer(fields):
    minutes, seconds = int(fields["minutes"]), int(fields["seconds"])
 
@@ -317,7 +325,7 @@ def coverage():
 
 
 ACTIONS = {
-   "read_files": Action(("read", "path", "first", "second", "name", "larger_mb", "days", "group", "sort"), *read_only(read_files)),
+   "read_files": Action(("read", "path", "archive", "first", "second", "name", "larger_mb", "days", "group", "sort"), *read_only(read_files)),
    "change_files": Action(("action", "source", "target", "name", "by", "find", "replace", "days", "group", "layout", "names", "digits"), plan_files, change_files),
    "make_file": Action(("maker", "source", "extra", "target"), simple("Make a new file from {source}"), make_file),
    "new_folder": Action(("path",), simple("Make the folder {path}"), make_folder),
@@ -348,6 +356,8 @@ ACTIONS = {
    "show_disk_plan": Action(("folder", "layout"), simple("Open a map of {folder} with the planned layout in Mac Geek Disk"), task("show_disk_plan")),
    "forget_names": Action((), simple("Forget the web addresses macOS looked up"), task("forget_names")),
    "fresh_previews": Action((), simple("Restart the previews in Finder"), task("fresh_previews")),
+   "system_extensions": Action((), lambda fields: (Plan(risk.READ, []), fields), task("system_extensions")),
+   "internet_speed": Action((), plan_speed, task("internet_speed")),
    "print_queue": Action((), lambda fields: (Plan(risk.READ, []), fields), task("print_queue")),
    "clear_print_queue": Action((), plan_queue, task("clear_queue")),
    "set_fans": Action(("preset", "percent", "rpm", "curve", "fan", "minutes"), plan_fans, set_fans),
@@ -355,7 +365,7 @@ ACTIONS = {
    "remove_app": Action(("app",), plan_removal, change_files),
    "reset_settings": Action(("app",), plan_reset, reset_settings),
 }
-LEAST_RISK = {"clear_print_queue": risk.IRREVERSIBLE, **{name: risk.READ for name in ("read_files", "ask_app", "diagnose", "observe", "coverage", "list_apps", "picture_words", "print_queue", "list_sound_devices", "settings_list")}}
+LEAST_RISK = {"clear_print_queue": risk.IRREVERSIBLE, **{name: risk.READ for name in ("read_files", "ask_app", "diagnose", "observe", "coverage", "list_apps", "picture_words", "print_queue", "system_extensions", "internet_speed", "list_sound_devices", "settings_list")}}
 
 
 # Loading and checking
@@ -529,6 +539,8 @@ def one_input(name, details, value):
 
 
 def moment(name, text):
+   import datetime
+
    is_whole_day = re.fullmatch(r"\d{4}-\d\d-\d\d", text) is not None
    try:
       found = datetime.datetime.strptime(text + " 00:00" if is_whole_day else text, "%Y-%m-%d %H:%M")
@@ -625,7 +637,8 @@ def find_recipe(words):
       is_only_general = is_specific and not wanted & (strong[name] | weak[name]) - general
       is_other_app = any(app in strong[name] and app not in wanted for app in NAMED)
       is_unasked_trash = name.startswith("trash-") and name not in mine and not said & CLEARING_OUT
-      if is_only_general or is_other_app or is_unasked_trash:
+      is_unasked_fan = "fans" in name.split("-") and name not in mine and not said & FAN_WORDS
+      if is_only_general or is_other_app or is_unasked_trash or is_unasked_fan:
          continue
 
       score = 3 * sum(worth[word] for word in wanted & strong[name]) + 2.5 * sum(worth[word] for word in wanted & weak[name])
@@ -636,6 +649,8 @@ def find_recipe(words):
          score += 0.1 * len(said & set(listed[name]["words"].casefold().split()))
          scored.append((0.05 * len(strong[name] - wanted) - score, name))
 
+   best = min(scored, default=(0, ""))[0]
+   scored = [row for row in scored if row[0] <= best * LEAST_SHARE]
    rows = [summary(name, listed[name], name in mine) for _, name in sorted(scored)[:SHOWN]]
    for row in rows:
       if row["recipe"] in kept["items"]:
@@ -718,6 +733,8 @@ def run_recipe(recipe, inputs="{}", confirm=None):
 
 def note_success(name):
    """A taught recipe counts as verified on this macOS once it has run to the end."""
+   import platform
+
    saved = taught()
    with saved.locked():
       kept = saved.load() or {}

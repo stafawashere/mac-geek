@@ -13,7 +13,7 @@ def read(*parts):
       return saved.read()
 
 
-LOCAL_SOCKETS = ("fans.py", "fankeeper.py")
+LOCAL_SOCKETS = ("engine.py", "fans.py", "fankeeper.py")
 
 
 class PackageTest(unittest.TestCase):

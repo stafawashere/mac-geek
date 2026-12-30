@@ -3,12 +3,8 @@ import contextlib
 import hashlib
 import json
 import os
-import platform
 import re
-import shutil
-import tempfile
 import time
-
 import catalogue
 import consent
 import risk
@@ -103,6 +99,8 @@ def usable():
 
 
 def now_on():
+   import platform
+
    return platform.mac_ver()[0]
 
 
@@ -408,6 +406,8 @@ def run_chain(name, item, given):
 
 def fixture_of(paths):
    """The one temporary folder that holds every path given, small enough to copy twice."""
+   import tempfile
+
    temporary = {os.path.realpath(tempfile.gettempdir()), "/private/tmp"}
    found = [os.path.realpath(os.path.expanduser(path)) for path in paths]
    common = os.path.commonpath(found)
@@ -485,6 +485,9 @@ def prove_chain(name, item, given):
          raise Refusal("unavailable", part["recipe"] + " changes more than files, so it cannot be tried on a copy. The item stays not verified.")
 
    paths = {field: given[field] for field, wanted in recipe["inputs"].items() if wanted["kind"] == "path" and field in given}
+   import shutil
+   import tempfile
+
    with tempfile.TemporaryDirectory() as holder:
       holder = os.path.realpath(holder)
       sides = {}
@@ -867,6 +870,8 @@ def remove_exports(name=None):
    if os.path.islink(target):
       os.unlink(target)
    elif os.path.isdir(target):
+      import shutil
+
       shutil.rmtree(target)
 
 

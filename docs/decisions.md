@@ -29,6 +29,62 @@ Between modules: `change.history()` returns the finished journal rows, oldest fi
 
 ## Entries
 
+### An archive is checked before it counts as opened or made
+`ditto` opened a zip with one changed byte, left a wrong file and reported success, so `unzip-file` said `done`. `tar` did the same for tar.gz, and `aa` for its own format when the contents hardly shrink. A zip or gzip is now read against its own checksums first, and a new zip is read back. `pack-folder-small` stores a hash for each file, and every opened `.aar` is compared with those. An `.aar` without hashes and a plain `.tar` get a `doubt`. `tar` reports damage in bz2, xz and 7z itself: 40 changed bytes in each were all caught. `tar` also drops the download mark, so mac-geek sets it again on every file and folder, and refuses the archive when it cannot. `rar` is left out because no sample was at hand to test with.
+
+### The small archive is Apple's own format
+On 150 MB of mixed system files, `aa` with lzma made 19% of the size and `ditto` 47%, in about the same time. On 150 MB of HEIC pictures neither saved anything. The archive opens in Finder on a Mac and not elsewhere, so `zip-file` stays the one for sending. Rejected: Furl 1.6.1, which has no macOS build and whose format only Furl opens, and `ditto --hfsCompression`, which left the sample at its full size.
+
+### Speed work starts from a reading and is put back when it does not pay
+The rules come from another project of mine. A command under 1 second is left alone, equal answers are proven on several folders, and a change stays only when it wins nine of nine alternating runs by 10% or more. The duplicates repair won 8 of 9 and then 9 of 9, at 2.0 against 1.05 seconds. On 2026-12-30 most commands took about 75 ms, and three took over a second. `find-duplicate-files` hashed every candidate twice, which is repaired. `find-unused-apps` waited a second for `system_profiler`, and the entry on the app list below replaces that. Rejected for `check-storage`: the disk scanner, which needed more than 20 seconds for a home folder, and measuring known heavy folders first, which covered 11 to 17 GB in the 5 seconds against 21 to 25 GB.
+
+### The readings of a diagnosis run side by side
+They were taken one after the other, though most only wait for a macOS tool. Six at once brought the network area from 1.67 to 1.18 seconds in 7 of 7 pairs and speed from 4.33 to 2.45 in 4 of 4, with the same facts named. The single readings of `observe` stay as they were, because they are too short to gain.
+
+### The app list is read from the folders
+`system_profiler` took 1.0 second for the apps in the two Applications folders. Reading the folders, each `Info.plist` and the first bytes of each program gives the same names, versions and Intel marks for 54 apps. The names come from macOS, because Finder shows some apps under another name than their file. The other `system_profiler` readings take 0.08 to 0.29 seconds and stay. Also tried and left out: asking the apps for their windows side by side, which won 7 of 9 pairs at 35 against 48 ms.
+
+### Waiting updates come from the file macOS keeps
+`softwareupdate --list --no-scan` moved the date of the last successful check from 16:54:01 to 16:54:21 while it ran, so it starts a scan, and it took 2.3 to 9.9 seconds on one day. `RecommendedUpdates` in `com.apple.SoftwareUpdate.plist` named the same two updates at once, and `MobileSoftwareUpdate` marked the one that needs a restart. The list is as old as `last_update_check`, which the answer gives beside it. A file without the list is told as not read, never as no updates.
+
+### An error answer to a press is not proof that nothing happened
+System Settings answered -25205 to Uninstall three times on 2026-12-23, and each time the press had worked and macOS asked for the password. So any error answer is settled by the wanted condition or by the app quitting, and is `not_verified` otherwise, also when something else in the app changed.
+
+### Near names are understood, and two names for one field are not
+In 16 of 117 sessions a call was refused for its form, most often `query` for `words` or a missing `depth`. A listed field always wins, a second name for it is refused, and the checks and the questions before a change see only the listed form. A control written without its role counts as one nobody can read, so a batch asks before it is pressed.
+
+### The storage check looks outside the home folder
+On 2026-12-30 the largest thing on a full disk was 76 GB of session files in `/private/tmp`, which the check never named. Those places are told apart from the home folder, because mac-geek does not change files there. What is left over is said as one number, since macOS, snapshots and closed folders cannot be measured by a normal account.
+
+### The speed test asks, and removing a system extension stays with the person
+Apple's `networkQuality` moved 444 MB in 6 seconds on a gigabit line, which costs money on a phone's connection, so it is a recipe of its own that asks. `check-network` comes first for a slow line, because it reads and moves nothing. macOS lets only its own page in System Settings remove a system extension and asks for the password there, so the recipe lists them and names the page. A zip is compared by contents and not by names or checksums, because the answer is used to decide what can be deleted.
+
+### Weak matches are left out of a search
+"storage full" offered the fans at full speed and "free up space" the status bar. In 130 recorded phrasings the right recipe never scored below 57% of the best one, so everything below half is left out.
+
+### An engine stays awake for commands that read
+Starting Python and connecting to macOS took most of each command. The first reading command leaves an engine behind: mac-geek's own code, loaded, behind a socket in the cache folder. A small program in C asks it, and the launcher answers the old way whenever the engine is missing, busy for 200 ms, frozen, cut off or older than any file of mac-geek. On a Mac in use a search went from 95 to 34 ms, `windows` from 479 to 91 and `see` from 471 to 253. Several window lists at once gain little, because the engine takes one caller after the other.
+
+It serves `find_recipe`, `guide`, `recall`, `observe`, `windows`, `see` and `find_element` and nothing that presses, types or changes something, because those check which programs started them, and asking twice after a failure must do no harm. It takes callers of the same account only, uses the caller's own settings and session, ends after 5 minutes without a caller, after 25 seconds in one request and when a file changes, and uses about 30 to 40 MB. This is an exception to the rule against programs in the background. Rejected: writing the commands again in Swift, Rust, Go or Zig, which were equally fast in a small search and would have to repeat every rule.
+
+### The storage check remembers folder sizes
+With 2.8 million files in a home folder the check ran out of its 5 seconds and named Downloads with 4.4 GB, while Application Support held 46.9. No program is quick enough: a small one in Rust that reads folders in bulk with eight threads took 29.5 seconds, and 98% of its processor time was macOS itself. So a full measurement runs the first time and once a week, sizes are kept in `folder-sizes.json` with their day, and a check uses them for what it cannot finish. A folder that shrank since then is told at its old size with the day, until a check finishes it. Rejected: walking all folders in turn in Python, which saw 28 to 36 GB and missed the largest.
+
+### CPython stays, and nothing moves to Rust
+On 2026-12-30 a search took 53 ms with Apple's Python 3.9, 51 with 3.11, 48 with 3.13, 53 with 3.14 and 54 with 3.15, or 44 with 3.15 and all imports late. An empty Python took 18 ms and an empty Rust program 3. PyPy, Cython and Numba speed up long loops, and no command spends its time in one: the slow ones wait for `du` and `system_profiler` or hash in C already. Rust would save at most about 50 ms on a command that a model calls every few seconds, and would need a binary for each kind of Mac. What needs macOS frameworks goes into the Swift helper.
+
+### A command loads only what it needs
+Modules that only some work needs, such as `secrets`, `platform` and `subprocess`, are imported where they are used, and a test refuses them in a search. The launcher reads the link that `xcode-select` keeps instead of starting it, unless `DEVELOPER_DIR` is set. In nine alternating pairs each on a busy Mac, four commands took 25 to 35% less time and won 35 of 36 pairs.
+
+### Asking macOS about an app has a time limit
+macOS gave no answer about an open app that hung, and the question itself has no time limit, so `doctor` never ended. The question now runs beside the command and is left behind after 3 seconds.
+
+### Copies that share their room say so
+`copy-file` makes APFS clones, and `find-duplicate-files` counted each as space to win. It now gives the least that removing the extras frees, under the same rule as folder sizes.
+
+### A code that comes back at once is refused, and a list needs one yes
+Claude twice took the code out of the preview and sent it back in the same command or script, for three uninstalls and for a page of 20 switches. So a code younger than 5 seconds is refused, though I had rejected that before. The ones Claude gave itself took 3 seconds at most. A person's yes comes later than 5 seconds, because the reply has to end and be read first. The refused code is used up. A script that waits still passes. The same script showed why it was written: 20 switches meant 60 questions, and `batch` took 40 steps written out. With `each` the steps run for every name after one yes for the whole list, and it stops at the first name that is not proven. A switch that already has the state named in `until` is left alone, since a press would turn it back.
+
 ### Version numbers start again at 1.0.0
 Nothing was public before, so the first public release is 1.0.0. The private builds went up to 5.8.0 and stay in the history as they were. From here the number says what an update does to someone who already uses mac-geek. The first number goes up when something they rely on stops working: a task, input or operation is renamed or removed, kept data can no longer be read, or a step that used to ask no longer does. The second goes up for a new task, reading or operation, and the third for a fix or better wording. One release holds everything that lands together and takes the highest number any part of it needs. The number stands in `plugin.json` and `core/registry.py`, a test checks that they agree and that the changelog has an entry, and each release gets a tag such as `v1.0.0`. Rejected: carrying on from 5.8.0, because a first release with that number suggests four earlier ones that nobody can find.
 

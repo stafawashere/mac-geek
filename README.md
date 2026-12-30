@@ -3,7 +3,7 @@
   <img src="docs/images/banner-light.png" alt="mac-geek">
 </picture></p>
 
-A Claude Code plugin for working your Mac by asking. It can use your apps and windows, run one of 134 ready-made tasks, or look for what's causing a problem, and most of what it changes can be undone. You don't need to write code to use it.
+A Claude Code plugin for working your Mac by asking. It can use your apps and windows, run one of 139 ready-made tasks, or look for what's causing a problem, and most of what it changes can be undone. You don't need to write code to use it.
 
 It's written in Python with nothing outside the standard library, plus one small Swift helper. I've only tested it on macOS 27.4 with an M2 Pro, so I can't say how it does on an Intel Mac or another version.
 
@@ -37,7 +37,7 @@ You can leave out `/mac-geek:mac`, because the plugin joins in when a question i
 
 | Ask about | What happens |
 |---|---|
-| Files and cleanup | Finds, sorts, renames and compares files, finds duplicates and shows what is big. Cleanup moves things to the Trash and never empties it. |
+| Files and cleanup | Finds, sorts, renames and compares files, opens and packs archives, finds duplicates and shows what is big. Cleanup moves things to the Trash and never empties it. |
 | Apps and windows | Opens apps, presses controls, types, picks menu items and arranges windows, then checks that each step happened. |
 | Apple apps and Spotify | Ready-made tasks for Finder, Safari, Mail, Calendar, Notes, Reminders, Contacts, Messages, Music, Photos, Preview and Terminal. |
 | Problems | Looks into speed, crashes, power, storage, network, security, hardware and software, and says why it picked each step. |
@@ -57,7 +57,7 @@ Anything that sends, permanently deletes or can't be undone is shown to you firs
 
 It never types in a password field, reads one or answers a macOS privacy prompt. It doesn't change hidden files or your Library folder, except to reset the settings of one app or switch a startup item when you ask, and both can be undone. Sizes in there are read, though. A step it couldn't check is reported as `not_verified`.
 
-The yes depends partly on Claude. A step that can't be undone needs a code from its own preview, but Claude is the one told to wait for you. If you run Claude Code with permission prompts turned off, it won't ask before smaller changes either.
+The yes depends partly on Claude. A step that can't be undone needs a code from its own preview, but Claude is the one told to wait for you. A code that comes back within 5 seconds is refused, because nobody can have read the preview by then. A script that waits longer still gets past that. If you run Claude Code with permission prompts turned off, it won't ask before smaller changes either.
 
 ## Permissions
 
@@ -73,9 +73,9 @@ Without one of them, only the parts that need it stop, and they say `denied`. As
 
 ## What it keeps
 
-It has no server and sends nothing to me. Three things can keep running after a command ends: keeping your Mac awake, fan control, and a one-time setup of the part that reads text in pictures. What a command prints goes into your Claude conversation, and that includes the text of an app window when it looks at one.
+It has no server and sends nothing to me. Four things can keep running after a command ends: keeping your Mac awake, fan control, a one-time setup of the part that reads text in pictures, and a small engine. The engine stays awake for 5 minutes after a command that reads something, so the next one is quick. It only listens on your Mac, to your account, and changes nothing. `MAC_GEEK_ENGINE=off` turns it off. Two things use the network: the deepest network check pings your router and looks up one name, and `test-internet-speed` asks first and then runs Apple's own test, which can move several hundred MB. What a command prints goes into your Claude conversation, and that includes the text of an app window when it looks at one.
 
-It keeps the undo list, the notes you agreed to, tasks you taught it, snapshots to compare with later, copies of settings it reset and a log of its last 600 calls in `~/.claude/plugins/data/mac-geek-mac-geek-local`. Each log line has the task, the app, the status and the time, but not what you typed or your file names. Undo needs more than that, so its list does hold text that was typed or replaced. Only your account can open the files, but mac-geek does not encrypt them. `mac-geek forget scope=all` deletes all of it. The compiled helper stays in `~/Library/Caches/mac-geek`, and you can delete that folder yourself.
+It keeps the undo list, the notes you agreed to, tasks you taught it, snapshots to compare with later, the names and sizes of your folders from the last storage check, copies of settings it reset and a log of its last 600 calls in `~/.claude/plugins/data/mac-geek-mac-geek-local`. Each log line has the task, the app, the status and the time, but not what you typed or your file names. Undo needs more than that, so its list does hold text that was typed or replaced. Only your account can open the files, but mac-geek does not encrypt them. `mac-geek forget scope=all` deletes all of it. The compiled helper stays in `~/Library/Caches/mac-geek`, and you can delete that folder yourself.
 
 The log is there so it can notice work you repeat and offer to turn it into a task. `mac-geek teach do=off` turns that off.
 

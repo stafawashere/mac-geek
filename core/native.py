@@ -1,6 +1,5 @@
 """The few Apple calls the drive core needs: Core Foundation values, accessibility elements and Objective-C messages."""
 import ctypes
-import platform
 
 from store import Refusal
 
@@ -208,6 +207,8 @@ def is_trusted():
 
 def control_permission():
    """macOS 27.0 to 27.2 had one permission for control and data. Every other version calls it Accessibility."""
+   import platform
+
    version = tuple(int(part) for part in platform.mac_ver()[0].split(".")[:2])
 
    return "Device Control and Data Access" if (27,) <= version < (27, 3) else "Accessibility"

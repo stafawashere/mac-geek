@@ -7,7 +7,7 @@ import time
 
 from store import Refusal
 
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 CARDS = os.path.join(os.path.dirname(os.path.dirname(os.path.realpath(__file__))), "cards")
 KINDS = ("baseline", "memory", "processes", "space", "power", "layout", "displays", "audio", "startup", "backup", "heat")
 SETTINGS = ("path-bar", "status-bar", "recent-apps", "hide-dock", "magnify", "minimize-app")
@@ -184,9 +184,10 @@ OPERATIONS = {
       "handler": ("drive", "arrange_window"),
    },
    "batch": {
-      "description": "Run up to 40 steps in order as JSON, stopping at the first one that is not proven.",
-      "properties": lambda: {"steps": text(20000), "confirm": confirm_code()},
-      "optional": ("confirm",),
+      "description": "Run up to 40 steps in order as JSON, stopping at the first one that is not proven. With each, a JSON list of names, the steps run once for every name in place of {each}, after one yes for the whole list.",
+      "properties": lambda: {"steps": text(20000), "each": text(4000), "confirm": confirm_code()},
+      "optional": ("each", "confirm"),
+      "example": "steps=[{\"do\":\"press\",\"app\":\"Notes\",\"control\":\"button:{each}\"}] each=[\"First\",\"Second\"]",
       "read_only": False,
       "destructive": True,
       "open_world": True,
@@ -225,7 +226,7 @@ OPERATIONS = {
    "diagnose": {
       "description": "Look into one area of this Mac at one depth and say what was found and what could not be read. Changes nothing. area=network depth=trace pings the router and looks up one name.",
       "properties": lambda: {"area": choice(*AREAS), "depth": choice(*DEPTHS), "app": text(80)},
-      "optional": ("app",),
+      "optional": ("depth", "app"),
       "read_only": True,
       "open_world": True,
       "handler": ("diagnose", "diagnose"),
@@ -284,7 +285,12 @@ def problem(name, arguments):
 
    if not (is_complete and is_known):
       usage = [field + "=" + ("..." if field in required(operation) else "(optional)") for field in properties]
-      return "Use: " + " ".join([name] + usage)
+      strange = sorted(set(arguments) - set(properties)) if has_fields else []
+      no_such = "%s has no field %s. " % (name, " or ".join(ascii(field)[1:-1][:40] for field in strange[:3])) if strange else ""
+
+      example = ". Such as: " + operation["example"] if "example" in operation else ""
+
+      return no_such + "Use: " + " ".join([name] + usage) + example
 
    for field, value in arguments.items():
       schema = properties[field]
@@ -308,6 +314,7 @@ def problem(name, arguments):
 def respond(name, arguments):
    """Return the result and whether the operation could not run."""
    started = time.monotonic()
+   arguments = understood(name, arguments)
    result, is_error = perform(name, arguments)
    if name in OPERATIONS:
       observed(name, arguments, result, round((time.monotonic() - started) * 1000))
@@ -325,9 +332,37 @@ def observed(name, arguments, result, milliseconds):
       pass
 
 
+# Names people and models reach for first. The second part goes in front of a value that has none
+ALSO_CALLED = {
+   "find_recipe": {"query": ("words", ""), "text": ("words", ""), "search": ("words", "")},
+   "find_element": {"words": ("text", ""), "name": ("text", ""), "query": ("text", "")},
+   "press": {"title": ("control", "any:"), "name": ("control", "any:"), "target": ("control", "any:"), "key": ("control", "key:"), "keys": ("control", "key:")},
+   "choose_menu": {"menu": ("path", "")},
+   "run_recipe": {"name": ("recipe", "")},
+}
+ALSO_SAID = {"wait_for": {"state": {"present": "appears", "exists": "appears", "visible": "appears", "absent": "gone"}}}
+
+
+def renamed(name, arguments):
+   """Take a field under the name it was given when only one field can be meant. Two that mean the same are left as they are and refused."""
+   others = ALSO_CALLED.get(name, {})
+   fields = [others.get(field, (field, "")) for field in arguments]
+   is_clear = len({field for field, _ in fields}) == len(fields)
+   if is_clear:
+      arguments = {field: start + value if start and isinstance(value, str) and ":" not in value else value for (field, start), value in zip(fields, arguments.values())}
+
+   said = ALSO_SAID.get(name, {})
+
+   return {field: said[field].get(value, value) if field in said and isinstance(value, str) else value for field, value in arguments.items()}
+
+
 def understood(name, arguments):
-   """A problem told in plain words becomes the listed one it means."""
-   told = arguments.get("problem") if name == "follow" and isinstance(arguments, dict) else None
+   """Fields under another name become the listed ones, and a problem told in plain words becomes the listed one it means."""
+   if not isinstance(arguments, dict):
+      return arguments
+
+   arguments = renamed(name, arguments)
+   told = arguments.get("problem") if name == "follow" else None
    if not isinstance(told, str) or told in problems():
       return arguments
 
@@ -337,7 +372,6 @@ def understood(name, arguments):
 
 
 def perform(name, arguments):
-   arguments = understood(name, arguments)
    reason = problem(name, arguments)
    if reason:
       return {"status": "refused", "reason": reason}, True

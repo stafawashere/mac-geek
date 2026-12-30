@@ -1,36 +1,126 @@
 """macOS, its updates, the installed apps and what starts by itself."""
 import datetime
-import json
 import os
 import plistlib
 import re
+import struct
+import time
 
+import observe
 from diagnosis import folders, security
 from diagnosis.rules import Rule, say
 from observe import Unread, gigabytes, label, run
 from readings import baseline, startup
 from store import Refusal
 
-PLACES = ("/Applications/", os.path.expanduser("~/Applications/"))
+PLACES = ("/Applications", os.path.expanduser("~/Applications"))
 AGENT_FOLDERS = ("~/Library/LaunchAgents", "/Library/LaunchAgents", "/Library/LaunchDaemons")
 OPENED = "kMDItemLastUsedDate"
 UNUSED_ROWS = 15
 SIZE_SECONDS = 30
+LIST_SECONDS = 8
+INTEL, APPLE = 0x01000007, 0x0100000C
+UNIVERSAL = {b"\xca\xfe\xba\xbe": 20, b"\xca\xfe\xba\xbf": 32}
+SINGLE = b"\xcf\xfa\xed\xfe"
+
+
+def bundles():
+   """The apps in both folders and the folders inside them. A link leads to an app kept elsewhere, and an app inside another is a part of it."""
+   limit = time.monotonic() + LIST_SECONDS
+   give_up = min(limit, observe.deadline or limit)
+   waiting = list(PLACES)
+   found = []
+   is_denied = False
+
+   while waiting:
+      try:
+         with os.scandir(waiting.pop()) as items:
+            inside = [item for item in items if item.is_dir(follow_symlinks=False)]
+      except PermissionError:
+         is_denied = True
+         continue
+      except OSError:
+         continue
+
+      if time.monotonic() > give_up:
+         raise Unread("timed_out")
+
+      found += [item.path for item in inside if item.name.endswith(".app")]
+      waiting += [item.path for item in inside if not item.name.endswith(".app")]
+
+   if not found:
+      raise Unread("denied" if is_denied else "unavailable")
+
+   return sorted(found)
+
+
+def about(path):
+   """What an app says about itself. An app made for iPhone keeps that in another place."""
+   for inner in ("Contents", "WrappedBundle"):
+      try:
+         with open(os.path.join(path, inner, "Info.plist"), "rb") as source:
+            return plistlib.load(source)
+      except FileNotFoundError:
+         continue
+      except Exception:
+         break
+
+   return {}
+
+
+def processors(program):
+   """The processors a program is made for, from its first bytes. A script names none."""
+   try:
+      with open(program, "rb") as source:
+         head = source.read(4096)
+   except OSError:
+      return set()
+
+   if head[:4] == SINGLE:
+      return set(struct.unpack("<I", head[4:8]))
+
+   size = UNIVERSAL.get(head[:4])
+   if not size:
+      return set()
+
+   count = struct.unpack(">I", head[4:8])[0]
+
+   return {struct.unpack(">I", head[at : at + 4])[0] for at in range(8, 8 + count * size, size) if at + 4 <= len(head)}
+
+
+def shown_names(paths):
+   """The name Finder shows for each app, in the language of this Mac."""
+   import native
+
+   pool = native.runtime.objc_autoreleasePoolPush()
+   try:
+      files = native.send(native.owner("NSFileManager"), "defaultManager")
+      names = []
+      for path in paths:
+         held = native.make_text(path)
+         name = native.python_text(native.send(files, "displayNameAtPath:", held.reference))
+         names.append(name[:-4] if name.endswith(".app") else name)
+   finally:
+      native.runtime.objc_autoreleasePoolPop(pool)
+
+   return names
 
 
 def installed():
-   listed = json.loads(run("/usr/sbin/system_profiler", "SPApplicationsDataType", "-json", seconds=8))["SPApplicationsDataType"]
-   apps = [app for app in listed if app["path"].startswith(PLACES) and ".app/" not in app["path"]]
-   if not apps:
-      raise Unread("unavailable")
+   """Read from the folders, because system_profiler takes a second or more for the same list."""
+   paths = bundles()
+   apps = []
+   for path, name in zip(paths, shown_names(paths)):
+      info = about(path)
+      made_for = processors(os.path.join(path, "Contents", "MacOS", str(info.get("CFBundleExecutable"))))
+      apps.append({"path": path, "name": name, "version": info.get("CFBundleShortVersionString", info.get("CFBundleVersion")), "is_intel_only": INTEL in made_for and APPLE not in made_for})
 
    return apps
 
 
 def apps():
-   """The app list takes the longest to get, so both readings share one."""
    found = installed()
-   intel = sorted(label(app["_name"]) for app in found if app.get("arch_kind") == "arch_i64")
+   intel = sorted(label(app["name"]) for app in found if app["is_intel_only"])
 
    try:
       opened = unopened([app["path"] for app in found])
@@ -94,13 +184,10 @@ def unused_apps(days):
 
 
 def updates():
-   """The updates macOS already knows of. Nothing is asked of Apple."""
-   output, errors = run("/usr/sbin/softwareupdate", "--list", "--no-scan", with_errors=True)
-   waiting = output.count("* Label:")
-   if not waiting and "No new software available" not in output + errors:
-      raise Unread("unavailable")
+   """What macOS found at its last check. softwareupdate --list starts a new check even with --no-scan, and that also moves the date of the last one."""
+   waiting = security.stored(security.UPDATES)["RecommendedUpdates"]
 
-   return {"updates_known": waiting, "updates_needing_restart": len(re.findall(r"Action: restart", output))}
+   return {"updates_known": len(waiting), "updates_needing_restart": sum(update.get("MobileSoftwareUpdate") is True for update in waiting)}
 
 
 def broken_agents():

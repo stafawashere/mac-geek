@@ -2,7 +2,6 @@
 import contextlib
 import json
 import os
-import secrets
 import stat
 import time
 import unicodedata
@@ -184,7 +183,7 @@ class Store:
 
    def put(self, name, raw):
       """Write one private file whole. Only the lock holder may, because the sweep removes half written ones."""
-      temporary = "." + self.name + "-" + secrets.token_hex(8)
+      temporary = "." + self.name + "-" + os.urandom(8).hex()
       with self.folder(create=True) as folder:
          flags = os.O_CREAT | os.O_EXCL | os.O_WRONLY | os.O_NOFOLLOW
          descriptor = os.open(temporary, flags, 0o600, dir_fd=folder)

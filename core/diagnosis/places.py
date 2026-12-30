@@ -2,6 +2,7 @@
 
 The list of places draws on macos-cleanup and whyslow, both under the MIT licence. See docs/third-party.md.
 """
+import concurrent.futures
 import json
 import os
 import time
@@ -17,6 +18,8 @@ BY_HAND = "comes back only when its tool is told to install it again"
 IN_USE = "a running program uses it now, so quit that program first"
 SIMULATORS = "Library/Developer/CoreSimulator/Devices"
 SIMULATOR_ROWS = 8
+INSIDE_ROWS = 4
+INSIDE_SECONDS = 40
 COMES_BACK = (
    ("npm downloads", ".npm", AGAIN),
    ("Yarn downloads", "Library/Caches/Yarn", AGAIN),
@@ -73,6 +76,40 @@ def simulators():
       raise Unread("unavailable") from None
 
    return sorted(found, key=lambda row: -row["gb"])[:SIMULATOR_ROWS]
+
+
+def named_below(place, top):
+   return ", ".join(label(part, 40) for part in os.path.relpath(place, top).split("/"))
+
+
+def inside_simulators():
+   """The largest simulators by name, each with the folder that holds most of it."""
+   try:
+      listed = json.loads(run("/usr/bin/xcrun", "simctl", "list", "-j", "devices"))["devices"]
+      found = sorted(((device.get("dataPathSize", 0), device["name"], device["state"], device["dataPath"]) for devices in listed.values() for device in devices), reverse=True)
+   except (ValueError, KeyError, TypeError):
+      raise Unread("unavailable") from None
+
+   held = [row for row in found if row[0] >= SMALLEST]
+   until = time.monotonic() + INSIDE_SECONDS
+   with concurrent.futures.ThreadPoolExecutor(2) as pool:
+      mostly = list(pool.map(lambda row: folders.mostly(row[3], until), held[:INSIDE_ROWS]))
+
+   rows = []
+   for index, (size, name, state, path) in enumerate(held[:SIMULATOR_ROWS]):
+      row = {"name": label(name, 40), "gb": gigabytes(size), "booted": state == "Booted"}
+      if index < len(mostly) and mostly[index]:
+         (place, inside), parts = mostly[index]
+         if place != path:
+            row.update(mostly=named_below(place, path), mostly_gb=gigabytes(inside))
+
+         row["largest"] = [{"name": named_below(part, place), "gb": gigabytes(held_there)} for part, held_there in parts if held_there >= SMALLEST]
+
+      rows.append(row)
+
+   is_whole = all(mostly)
+
+   return {"status": "ok" if is_whole else "partial", "simulators": rows, "count": len(found), "next": "Erase or delete one in Xcode, Window, Devices and Simulators. That removes the apps and data on it.", **({} if is_whole else {"missing": ["what fills the ones without largest"]})}
 
 
 def known(seconds):

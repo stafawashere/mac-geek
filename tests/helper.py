@@ -15,6 +15,13 @@ sys.path.insert(0, os.path.join(ROOT, "core"))
 shared_data = tempfile.mkdtemp()
 atexit.register(shutil.rmtree, shared_data, ignore_errors=True)
 os.environ["MAC_GEEK_DATA"] = shared_data
+# Tests of the engine switch it on for themselves
+os.environ["MAC_GEEK_ENGINE"] = "off"
+
+import consent
+
+# Tests give their yes at once. The ones about the wait set it back
+READING_SECONDS, consent.READING_SECONDS = consent.READING_SECONDS, 0
 
 
 def mac_geek(*arguments, **environment):

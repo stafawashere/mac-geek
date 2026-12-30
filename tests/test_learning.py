@@ -232,7 +232,7 @@ class ChainTest(LearningCase):
    def test_a_proof_outside_the_temporary_folder_is_refused(self):
       name = self.build()["recipe"]
       elsewhere = self.made("elsewhere", {})
-      with mock.patch.object(learn.tempfile, "gettempdir", return_value=elsewhere):
+      with mock.patch("tempfile.gettempdir", return_value=elsewhere):
          refused = self.ask("teach", do="prove", name=name, inputs=json.dumps({"path": self.folder}))
 
       self.assertEqual(refused["status"], "refused", refused)

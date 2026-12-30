@@ -39,6 +39,7 @@
  "word stopped responding": "force-quit-app", "exit safari": "quit-app", "launch calculator": "open-app",
  "throw this file away": "trash-file", "remove copies of the same photo": "trash-duplicates", "put my pictures in folders by month": "tidy-folder",
  "make a folder for school": "new-folder", "compress this folder": "zip-file", "open a zip": "unzip-file",
+ "open this 7z": "unzip-file", "extract a tar file": "unzip-file", "pack this folder as small as possible": "pack-folder-small",
  "turn a png into a jpg": "convert-picture", "make this image smaller to email it": "resize-picture", "read this article out loud": "read-text-to-sound",
  "lower the volume": "set-volume", "no sound please": "mute", "pause the song": "play-or-pause",
  "what do I have today": "calendar-events", "book a dentist appointment": "add-event", "do not let me forget to buy eggs": "add-reminder",

@@ -157,7 +157,7 @@ class SignIn(Case):
 class Updates(Case):
    def checked(self, days_ago):
       moment = datetime.datetime.now() - datetime.timedelta(days=days_ago)
-      self.plist("diagnosis.security.UPDATES", {"LastFullSuccessfulDate": moment, "CriticalUpdateInstall": False})
+      self.plist("diagnosis.security.UPDATES", {"LastFullSuccessfulDate": moment, "CriticalUpdateInstall": False, "RecommendedUpdates": []})
 
       return security.last_update_check()
 
@@ -185,7 +185,6 @@ class Updates(Case):
 
    def test_the_software_answer_carries_the_same_caveat(self):
       self.checked(40)
-      self.commands(lambda command: ("No new software available.\n", "", 0))
       result = diagnose.examine("software", "check", only=("updates_known", "last_update_check"))
       self.assertEqual([rule.name for rule, _ in result["drawn"]], ["stale-check"])
 

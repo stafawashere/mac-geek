@@ -3,6 +3,7 @@ import json
 import os
 import subprocess
 import tempfile
+import threading
 import time
 import unittest
 from unittest import mock
@@ -105,6 +106,30 @@ class CatalogueTest(RecipeCase):
       for words, name in wanted.items():
          with self.subTest(words=words):
             self.assertEqual([row["recipe"] for row in self.ask("find_recipe", words=words).get("recipes", [])][:1], [name])
+
+   def test_words_that_only_look_alike_are_not_offered(self):
+      unwanted = {"storage full": {"fans-full"}, "free up space": {"show-status-bar", "hide-dock"}, "what is using all my storage": {"music-repeat", "check-battery-use"}, "remove a system extension": {"trash-empty-folders", "trash-file", "remove-app"}, "delete leftover files of an app": {"list-system-extensions"}, "test my connection": {"test-internet-speed"}}
+      for words, names in unwanted.items():
+         with self.subTest(words=words):
+            listed = [row["recipe"] for row in self.ask("find_recipe", words=words)["recipes"]]
+            self.assertEqual(set(listed) & names, set())
+
+      for words, name in {"storage full": "check-storage", "fans at full speed": "fans-full", "show free space in finder": "show-status-bar", "repeat all songs": "music-repeat", "make my mac quieter": "fans-quiet", "uninstall zoom": "remove-app", "what is using my battery": "check-battery-use"}.items():
+         with self.subTest(words=words):
+            self.assertEqual(self.ask("find_recipe", words=words)["recipes"][0]["recipe"], name)
+
+   def test_the_newest_recipes_are_found_first(self):
+      wanted = {
+         "remove a system extension": "list-system-extensions", "uninstall a network extension": "list-system-extensions", "compare this zip with the folder": "compare-archive", "is this zip already unpacked": "compare-archive", "zip a file": "zip-file", "compare two folders": "compare-folders",
+         "iphone simulators taking space": "check-simulators", "what fills my simulator": "check-simulators", "how fast is my internet": "test-internet-speed", "sites loading so slow": "check-network", "test my connection": "check-network", "my wifi is lagging": "check-network",
+      }
+      for words, name in wanted.items():
+         with self.subTest(words=words):
+            self.assertEqual([row["recipe"] for row in self.ask("find_recipe", words=words).get("recipes", [])][:1], [name])
+
+   def test_a_question_about_a_zip_offers_the_comparison_too(self):
+      listed = [row["recipe"] for row in self.ask("find_recipe", words="which files in this zip are not in the folder")["recipes"]]
+      self.assertIn("compare-archive", listed[:2])
 
    def test_a_request_for_room_finds_the_reading_that_answers_it(self):
       wanted = {"audit all junk files and free up space": "check-storage", "what can i delete to free storage": "check-storage", "audit my photos library for junk": "audit-photos", "unused apps i can remove": "find-unused-apps"}
@@ -742,6 +767,19 @@ class TeachTest(RecipeCase):
 
 
 class DoctorTest(RecipeCase):
+   def test_an_app_that_never_answers_does_not_hold_up_a_task(self):
+      never = threading.Event()
+      self.addCleanup(never.set)
+      with mock.patch.object(packs, "ask_macos", lambda bundle: never.wait(20) and "allowed"), mock.patch.object(packs, "ANSWER_SECONDS", 0.05), mock.patch.object(packs, "is_installed", return_value=True):
+         self.assertEqual(packs.permission("com.apple.mail"), "no_answer")
+         with self.assertRaisesRegex(Refusal, "Spotify is not answering") as refused:
+            packs.prepare("spotify")
+
+         listed = doctor.automation()
+
+      self.assertEqual(refused.exception.status, "timed_out")
+      self.assertEqual((listed["state"], "Mail" in listed["no_answer"], "Quit" in listed["fix"]), ("no_answer", True, True), listed)
+
    def test_the_permission_has_the_name_this_macos_shows(self):
       for version, name in (("26.4", "Accessibility"), ("27.0", "Device Control and Data Access"), ("27.2.1", "Device Control and Data Access"), ("27.3", "Accessibility"), ("28.0", "Accessibility")):
          with self.subTest(version), mock.patch("platform.mac_ver", return_value=(version, ("", "", ""), "arm64")), mock.patch("native.is_trusted", return_value=False):
@@ -789,6 +827,47 @@ class DoctorTest(RecipeCase):
 
       prepared.assert_not_called()
       opened.assert_not_called()
+
+
+class ReadingTasksTest(helper.DataFolder):
+   LISTED = (
+      "2 extension(s)\n--- com.apple.system_extension.network_extension (Go to 'System Settings > General > Login Items & Extensions > Network Extensions' to modify these system extension(s))\n"
+      "enabled\tactive\tteamID\tbundleID (version)\tname\t[state]\n*\t*\tTEAM123456\tcom.example.filter (1.0/1)\tFilter\t[activated enabled]\n"
+      "--- com.apple.system_extension.driver_extension (Go to somewhere else)\nenabled\tactive\tteamID\tbundleID (version)\tname\t[state]\n\t\tTEAM123456\tcom.example.driver (2.0/2)\t\t[terminated waiting to uninstall on reboot]\n"
+   )
+   SPEED = {"dl_throughput": 905123264, "ul_throughput": 364026464, "dl_bytes_transferred": 329214039, "ul_bytes_transferred": 115277825, "base_rtt": 13.4}
+
+   def run_it(self, recipe, answer, **fields):
+      given = {"side_effect": answer} if isinstance(answer, Exception) else {"return_value": answer}
+      with mock.patch.object(tasks.observe, "run", **given) as ran:
+         return registry.respond("run_recipe", {"recipe": recipe, **fields})[0], ran
+
+   def test_system_extensions_are_listed_with_their_page_and_state(self):
+      found, _ = self.run_it("list-system-extensions", self.LISTED)
+      self.assertEqual((found["status"], found["count"]), ("ok", 2))
+      self.assertEqual(found["extensions"], [
+         {"name": "Filter", "id": "com.example.filter", "page": "Network Extensions", "state": "on"},
+         {"name": "com.example.driver", "id": "com.example.driver", "page": "unknown", "state": "goes away with the next restart"},
+      ])
+      self.assertNotIn("TEAM123456", json.dumps(found))
+
+      short, _ = self.run_it("list-system-extensions", self.LISTED.replace("2 extension(s)", "3 extension(s)", 1))
+      self.assertEqual((short["status"], short["count"], len(short["extensions"]), "missing" in short), ("partial", 3, 2, True))
+      self.assertEqual((self.run_it("list-system-extensions", "0 extension(s)\n")[0]["count"], self.run_it("list-system-extensions", "something new")[0]["status"]), (0, "unavailable"))
+
+   def test_the_speed_test_asks_first_because_it_moves_much_data(self):
+      asked, ran = self.run_it("test-internet-speed", json.dumps(self.SPEED))
+      self.assertEqual((asked["status"], ran.called), ("needs_yes", False))
+      self.assertIn("several hundred MB", asked["will"][0])
+
+      found, _ = self.run_it("test-internet-speed", json.dumps(self.SPEED), confirm=asked["confirm"])
+      self.assertEqual({name: found[name] for name in ("status", "down_mbps", "up_mbps", "answer_ms", "moved_mb")}, {"status": "ok", "down_mbps": 905.1, "up_mbps": 364.0, "answer_ms": 13, "moved_mb": 444})
+
+   def test_a_speed_test_without_numbers_is_not_a_slow_line(self):
+      for answer in ("no json", "[]", json.dumps({**self.SPEED, "dl_throughput": 0}), json.dumps({**self.SPEED, "ul_throughput": 0}), json.dumps({**self.SPEED, "base_rtt": None}), tasks.observe.Unread("timed_out")):
+         with self.subTest(answer=str(answer)[:30]), mock.patch.object(tasks.observe, "run", **({"side_effect": answer} if isinstance(answer, Exception) else {"return_value": answer})):
+            with self.assertRaises(Refusal):
+               tasks.internet_speed()
 
 
 if __name__ == "__main__":

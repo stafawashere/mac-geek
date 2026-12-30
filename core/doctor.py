@@ -57,9 +57,11 @@ def automation():
    for name, bundle in packs.APPS.values():
       states.setdefault(packs.permission(bundle), []).append(name)
 
-   found = {"check": "controlling apps", "state": "denied" if "denied" in states else "ok", **states}
+   found = {"check": "controlling apps", "state": next((state for state in ("denied", "no_answer") if state in states), "ok"), **states}
    if "denied" in states:
       found["fix"] = WHERE + "Automation."
+   elif "no_answer" in states:
+      found["fix"] = "Quit and open again: " + ", ".join(states["no_answer"]) + "."
 
    return found
 

@@ -105,24 +105,34 @@ def gigabytes(count):
    return round(count / 1e9, 1)
 
 
-def collect(readers, reasons=None):
+def attempt(reader):
+   """What a reader found, and the reason for whatever it leaves out."""
+   try:
+      return reader(), "unavailable"
+   except Unread as error:
+      return {}, error.status
+   except PermissionError:
+      return {}, "denied"
+   except (OSError, ValueError, KeyError, IndexError, TypeError, AttributeError):
+      return {}, "unavailable"
+
+
+def attempts(readers, at_once):
+   if at_once == 1:
+      return [attempt(reader) for _, reader in readers]
+
+   import concurrent.futures
+
+   with concurrent.futures.ThreadPoolExecutor(at_once) as pool:
+      return list(pool.map(attempt, [reader for _, reader in readers]))
+
+
+def collect(readers, reasons=None, at_once=1):
    """Run (names, function) pairs. Each function returns a dict, and a None, absent or Unread name is missing."""
    facts = {}
    failures = []
 
-   for names, reader in readers:
-      blame = "unavailable"
-      try:
-         values = reader()
-      except Unread as error:
-         blame = error.status
-         values = {}
-      except PermissionError:
-         blame = "denied"
-         values = {}
-      except (OSError, ValueError, KeyError, IndexError, TypeError, AttributeError):
-         values = {}
-
+   for (names, _), (values, blame) in zip(readers, attempts(readers, at_once)):
       for name in names:
          value = values.get(name)
          is_unread = isinstance(value, Unread)

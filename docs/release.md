@@ -1,15 +1,25 @@
-# What was checked for 1.0.0
+# What was checked for 1.1.0
 
 Everything here was run on one Mac, an M2 Pro on macOS 27.4, in December 2026.
 
 | Check | Result |
 |---|---|
-| Tests that open no window | 699 of 699 pass |
-| Tests that open windows | Not run on 1.0.0. They last passed in full on 2026-12-22, on a private build from before the last few additions |
+| Tests that open no window | 799 of 799 pass |
+| Tests that open windows | Not run on 1.0.0 or 1.1.0. They last passed in full on 2026-12-22, on a private build from before the last few additions |
 | Diagnosis | All nine areas ran at all three depths |
-| Tasks | 86 of 134 passed a run on this Mac |
+| Tasks | 91 of 139 passed a run on this Mac |
 
 A call that reads something usually answers in under a second. Looking for the cause of a problem took up to 45 seconds at the deepest level.
+
+The first storage check, and then one a week, takes about 40 seconds. The others take about 5.
+
+| New in 1.1.0 | How I checked it |
+|---|---|
+| The engine | 9 runs with it and 9 without, taking turns. A search went from 77 to 23 ms, the window list from 479 to 86 |
+| Waiting for a person's yes | A code sent back after 0.2 seconds was refused, one after 6 seconds was taken |
+| One yes for a list | Started and stopped on steps that only read. A list that presses things has only run with stand-ins |
+| The answer after a press that macOS calls an error | With stand-ins. I didn't repeat the uninstall that showed the problem |
+| Zips, simulators, system extensions and the speed test | Ran on this Mac |
 
 ## Tasks not verified yet
 
@@ -38,6 +48,8 @@ These 48 say "not verified" when they are found and when they run. Most of them 
 - A Mac managed by a company or school.
 - Backup dates from a connected Time Machine disk. My Mac has none set up.
 - Moving files that are only in iCloud to the Trash.
+- Connecting a monitor while the engine is awake. The window list could show the old screens for up to 5 minutes.
+- Zips over 4 GB and an encrypted 7z.
 - The cases in `evals`, which ask Claude a question and grade what it does. They're written but haven't been run.
 
 ## Known limits

@@ -481,6 +481,64 @@ def print_queue():
    return {"status": "ok", "count": len(rows), "waiting": [row.split()[0] for row in rows if row.split()]}
 
 
+# System extensions and the internet
+
+EXTENSION_PAGE = re.compile(r"> ([^>']+)' to modify")
+EXTENSION_STATES = {"activated enabled": "on", "activated disabled": "off", "activated waiting for user": "waits to be allowed", "terminated waiting to uninstall on reboot": "goes away with the next restart"}
+TO_REMOVE = "These steps need the person's password. Open the recipe open-settings-page with page=login-items, go to the page named here, and choose Delete Extension in the menu of its row."
+SPEED_SECONDS = 6
+
+
+def system_extensions():
+   """Network filters, drivers and cameras that apps put into macOS, which can stay after the app is gone."""
+   try:
+      lines = observe.run("/usr/bin/systemextensionsctl", "list").splitlines()
+   except observe.Unread as error:
+      raise Refusal(error.status, "macOS did not list the system extensions.") from None
+
+   told = next((re.fullmatch(r"(\d+) extension\(s\)", line.strip()) for line in lines if "extension(s)" in line), None)
+   if not told:
+      raise Refusal("unavailable", "macOS listed the system extensions in a form mac-geek does not know.")
+
+   page, rows = "unknown", []
+   for line in lines:
+      header = EXTENSION_PAGE.search(line)
+      if line.startswith("--- "):
+         page = observe.label(header.group(1)) if header else "unknown"
+
+      fields = line.split("\t")
+      state = re.fullmatch(r"\[(.+)\]", fields[-1].strip())
+      if len(fields) == 6 and state and fields[0] != "enabled":
+         bundle = fields[3].partition(" (")[0]
+         rows.append({"name": observe.label(fields[4]) or observe.label(bundle), "id": observe.label(bundle, 80), "page": page, "state": EXTENSION_STATES.get(state.group(1), observe.label(state.group(1)))})
+
+   is_whole = len(rows) == int(told.group(1))
+   result = {"status": "ok" if is_whole else "partial", "count": int(told.group(1)), "extensions": rows}
+   if not is_whole:
+      result["missing"] = ["extensions macOS listed in a form mac-geek could not read"]
+
+   return {**result, "to_remove": TO_REMOVE} if rows else result
+
+
+def internet_speed():
+   """Apple's own test. It says how much it moved, because that can cost money on a phone's connection."""
+   try:
+      found = json.loads(observe.run("/usr/bin/networkQuality", "-c", "-s", "-M", str(SPEED_SECONDS), seconds=SPEED_SECONDS + 14))
+      down, up = found["dl_throughput"], found["ul_throughput"]
+      moved = found["dl_bytes_transferred"] + found["ul_bytes_transferred"]
+      answer = found["base_rtt"]
+      is_measured = all(isinstance(value, (int, float)) for value in (down, up, moved, answer)) and down > 0 and up > 0
+   except observe.Unread as error:
+      raise Refusal(error.status, "The speed test did not finish. Without an internet connection it cannot start.") from None
+   except (ValueError, KeyError, TypeError):
+      is_measured = False
+
+   if not is_measured:
+      raise Refusal("unavailable", "The speed test gave no numbers.")
+
+   return {"status": "ok", "down_mbps": round(down / 1e6, 1), "up_mbps": round(up / 1e6, 1), "answer_ms": round(answer), "moved_mb": round(moved / 1e6), "covers": "This Mac to Apple's servers just now. One slow site or app can have its own cause."}
+
+
 def clear_queue(waiting):
    """Cancel exactly the jobs the person saw."""
    for job in waiting:

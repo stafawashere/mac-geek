@@ -9,6 +9,7 @@ import registry
 from store import Refusal
 
 SECONDS = {"glance": observe.OPERATION_SECONDS, "check": observe.OPERATION_SECONDS, "trace": 45}
+AT_ONCE = 6
 MOST_BYTES = 3900
 SHOWN = 6
 
@@ -44,7 +45,8 @@ def examine(area, depth, app=None, only=None, seconds=None):
    """Read an area. With only, just the readers that fill those fields run."""
    module = area_module(area)
    started = time.monotonic()
-   observe.deadline = started + min(SECONDS[depth], SECONDS[depth] if seconds is None else seconds)
+   usual = module.seconds(depth, SECONDS[depth]) if hasattr(module, "seconds") else SECONDS[depth]
+   observe.deadline = started + (usual if seconds is None else min(usual, seconds))
 
    reasons = {}
    try:
@@ -53,7 +55,7 @@ def examine(area, depth, app=None, only=None, seconds=None):
          found = module.target(app)
          chosen = [(names, functools.partial(reader, found)) for names, reader in chosen]
 
-      result = observe.collect(chosen, reasons)
+      result = observe.collect(chosen, reasons, at_once=AT_ONCE)
    finally:
       observe.deadline = None
 
@@ -111,7 +113,7 @@ def check_app(area, app):
       raise Refusal("refused", "app= only goes with area=app.")
 
 
-def diagnose(area, depth, app=None):
+def diagnose(area, depth="check", app=None):
    check_app(area, app)
    found = examine(area, depth, app)
    drawn = found.pop("drawn")

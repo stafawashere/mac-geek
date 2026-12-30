@@ -1,9 +1,7 @@
 """One journal for everything that can be put back. A row is saved before each write, so a crash can be settled later."""
 import importlib
 import json
-import secrets
 import time
-
 import change
 import consent
 import sessions
@@ -110,6 +108,12 @@ def count_lost(kept, dropped):
 
 
 def new_run():
+   return new_id()
+
+
+def new_id():
+   import secrets  # slow to load, and a search never needs it
+
    return secrets.token_hex(4)
 
 
@@ -226,7 +230,7 @@ def carry(saved, rows, kind, what, label, run=""):
       keep_strays(saved)
 
    row = {
-      "id": secrets.token_hex(4),
+      "id": new_id(),
       "run": run,
       **change.stamp(),
       "kind": kind,

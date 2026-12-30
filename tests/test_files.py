@@ -3,12 +3,16 @@ import json
 import os
 import stat
 import subprocess
+import tarfile
 import time
 import unittest
+import zipfile
+import zlib
 from unittest import mock
 
 import helper
 import actions
+import archives
 import catalogue
 import files
 import registry
@@ -667,6 +671,232 @@ class MakeTest(FileCase):
       self.assertEqual(self.names(), ["New/a.txt"])
 
 
+class ArchiveTest(FileCase):
+   def folder_of_two(self, name="Notes"):
+      self.put(name + "/a.txt", "hello " * 5000)
+      self.put(name + "/in/b.txt", "there " * 5000)
+
+      return os.path.join(self.root, name)
+
+   def hurt(self, path, at=None):
+      with open(path, "r+b") as target:
+         target.seek(os.path.getsize(path) // 2 if at is None else at)
+         letter = target.read(1)
+         target.seek(-1, os.SEEK_CUR)
+         target.write(bytes([letter[0] ^ 255]))
+
+   def tar(self, name, *options):
+      self.folder_of_two()
+      path = os.path.join(self.root, name)
+      subprocess.run(["/usr/bin/tar", *options, "-cf", path, "-C", self.root, "Notes"], check=True)
+
+      return path
+
+   def flag(self, path):
+      return subprocess.run(["/usr/bin/xattr", "-p", "com.apple.quarantine", path], capture_output=True, text=True).stdout.strip()
+
+   def test_a_damaged_zip_is_named_and_not_opened(self):
+      path = os.path.join(self.root, "z.zip")
+      with zipfile.ZipFile(path, "w") as made:
+         made.writestr("good.txt", "fine")
+         made.writestr("bad.txt", "x" * 1000)
+
+      self.hurt(path, at=600)
+      result = self.recipe("unzip-file", source=path)
+      self.assertEqual(result["status"], "failed", result)
+      self.assertIn("bad.txt", result["reason"])
+      self.assertEqual(self.names(), ["z.zip"])
+
+   def test_a_damaged_packed_zip_is_not_opened(self):
+      path = os.path.join(self.root, "z.zip")
+      with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as made:
+         made.writestr("bad.bin", os.urandom(5000).hex())
+
+      with zipfile.ZipFile(path) as made:
+         start = 30 + len(made.infolist()[0].filename)
+
+      self.hurt(path, at=start)
+      with zipfile.ZipFile(path) as made, self.assertRaises(zlib.error):
+         made.read("bad.bin")
+
+      result = self.recipe("unzip-file", source=path)
+      self.assertEqual((result["status"], "bad.bin" in result["reason"]), ("failed", True), result)
+      self.assertEqual(self.names(), ["z.zip"])
+
+   def test_a_zip_that_could_not_be_checked_says_so(self):
+      path = self.recipe("zip-file", source=self.put("a.txt", "hello"))["undo"] and os.path.join(self.root, "a.zip")
+      self.assertNotIn("doubt", self.recipe("unzip-file", source=path))
+      with mock.patch.object(archives, "CHECK_SECONDS", -1):
+         self.assertIn("not checked", self.recipe("unzip-file", source=path)["doubt"])
+
+   def test_a_zip_that_comes_out_damaged_is_not_kept(self):
+      source = self.put("a.txt", "hello")
+      with mock.patch.object(archives, "damaged_in_zip", return_value="a.txt"):
+         self.assertEqual(self.recipe("zip-file", source=source)["status"], "not_applied")
+
+      self.assertEqual(self.names(), ["a.txt"])
+
+   def test_other_archives_open_into_a_folder_of_their_name(self):
+      for name, options in (("one.tar", ()), ("two.tar.gz", ("-z",)), ("three.TGZ", ("-z",)), ("four.7z", ("--format", "7zip"))):
+         with self.subTest(name=name):
+            result = self.recipe("unzip-file", source=self.tar(name, *options))
+            self.assertEqual(result["status"], "done", result)
+            into = os.path.join(self.root, name.split(".")[0])
+            self.assertEqual(self.names(into), ["Notes/a.txt", "Notes/in/b.txt"])
+            self.assertEqual("doubt" in result, name == "one.tar", result)
+
+   def test_a_damaged_tar_gz_is_not_opened(self):
+      self.put("Notes/noise.txt", os.urandom(20000).hex())
+      path = self.tar("n.tar.gz", "-z")
+      self.hurt(path)
+      result = self.recipe("unzip-file", source=path)
+      self.assertEqual((result["status"], "damaged" in result["reason"]), ("failed", True), result)
+      self.assertFalse(os.path.exists(os.path.join(self.root, "n")))
+
+   def test_an_empty_archive_file_is_not_opened(self):
+      for name in ("a.tar", "b.tar.gz", "c.7z", "d.aar", "e.zip"):
+         with self.subTest(name=name):
+            self.assertEqual(self.recipe("unzip-file", source=self.put(name, ""))["status"], "failed")
+
+   def test_a_plain_tar_with_another_ending_still_carries_the_doubt(self):
+      self.assertIn("no checksums", self.recipe("unzip-file", source=self.tar("n.tgz"))["doubt"])
+
+   def noise(self):
+      self.folder_of_two()
+      self.put("Notes/empty.txt", "")
+      self.put("Notes/caf\u00e9.txt")
+      with open(os.path.join(self.root, "Notes", "noise.bin"), "wb") as target:
+         target.write(os.urandom(3000000))
+
+      return os.path.join(self.root, "Notes")
+
+   def test_a_damaged_small_archive_is_not_opened(self):
+      self.recipe("pack-folder-small", folder=self.noise())
+      path = os.path.join(self.root, "Notes.aar")
+      self.hurt(path)
+      result = self.recipe("unzip-file", source=path)
+      self.assertEqual((result["status"], "noise.bin" in result["reason"]), ("not_applied", True), result)
+      self.assertFalse(os.path.exists(os.path.join(self.root, "Notes 2")))
+
+   def test_a_small_archive_opens_without_a_doubt_also_after_a_download(self):
+      self.recipe("pack-folder-small", folder=self.noise())
+      path = os.path.join(self.root, "Notes.aar")
+      subprocess.run(["/usr/bin/xattr", "-w", "com.apple.quarantine", "0083;00000000;Safari;", path], check=True)
+      result = self.recipe("unzip-file", source=path)
+      self.assertEqual((result["status"], "doubt" in result), ("done", False), result)
+
+   def test_an_aar_without_hashes_carries_a_doubt(self):
+      path = os.path.join(self.root, "n.aar")
+      subprocess.run(["/usr/bin/aa", "archive", "-d", self.folder_of_two(), "-o", path], check=True)
+      self.assertIn("not checked", self.recipe("unzip-file", source=path)["doubt"])
+
+   def test_a_change_that_keeps_size_and_date_is_noticed_while_packing(self):
+      source = self.folder_of_two()
+      path = os.path.join(source, "a.txt")
+      before = os.stat(path)
+      real = archives.run
+
+      def changed_meanwhile(*command, **options):
+         if command[1] == "verify":
+            with open(path, "r+") as target:
+               target.write("HELLO")
+
+            os.utime(path, ns=(before.st_atime_ns, before.st_mtime_ns))
+
+         return real(*command, **options)
+
+      with mock.patch.object(archives, "run", changed_meanwhile):
+         self.assertEqual(self.recipe("pack-folder-small", folder=source)["status"], "not_applied")
+
+   def test_a_marked_tar_with_a_folder_that_cannot_be_listed_is_refused_and_leaves_nothing(self):
+      self.put("Notes/hidden/run.command")
+      made = os.path.join(self.root, "n.tar")
+
+      def lock(entry):
+         entry.mode = 0o300 if entry.name == "Notes/hidden" else entry.mode
+         return entry
+
+      with tarfile.open(made, "w") as target:
+         target.add(os.path.join(self.root, "Notes"), "Notes", filter=lock)
+
+      subprocess.run(["/usr/bin/xattr", "-w", "com.apple.quarantine", "0083;00000000;Safari;", made], check=True)
+      result = self.recipe("unzip-file", source=made)
+      self.assertEqual((result["status"], "download mark" in result["reason"]), ("not_applied", True), result)
+      self.assertEqual(sorted(os.listdir(self.root)), ["Notes", "n.tar"])
+
+   def test_a_half_made_folder_goes_away_even_when_locked(self):
+      path = os.path.dirname(self.put("half/in/a.txt"))
+      os.chmod(path, 0o555)
+      os.chmod(os.path.dirname(path), 0o555)
+      files.discard(os.path.dirname(path))
+      self.assertEqual(os.listdir(self.root), [])
+
+   def test_a_new_zip_that_was_not_read_back_says_so(self):
+      with mock.patch.object(archives, "CHECK_SECONDS", -1):
+         self.assertIn("not checked", self.recipe("zip-file", source=self.put("a.txt", "hello"))["doubt"])
+
+   def test_an_unusual_zip_still_opens_with_a_doubt(self):
+      path = self.put("n.zip", "")
+      with zipfile.ZipFile(path, "w") as made:
+         made.writestr("a.txt", "hello")
+
+      with open(path, "rb") as source:
+         whole = source.read()
+
+      with open(path, "wb") as target:
+         target.write(whole.replace(b"PK\x03\x04\x14", b"PK\x03\x04\x5a").replace(b"PK\x01\x02\x14\x03\x14", b"PK\x01\x02\x14\x03\x5a"))
+
+      result = self.recipe("unzip-file", source=path)
+      self.assertEqual((result["status"], "not checked" in result.get("doubt", "")), ("done", True), result)
+
+   def test_a_damaged_7z_leaves_nothing(self):
+      path = self.tar("n.7z", "--format", "7zip")
+      self.hurt(path, at=60)
+      self.assertEqual(self.recipe("unzip-file", source=path)["status"], "not_applied")
+      self.assertEqual(self.names(), ["Notes/a.txt", "Notes/in/b.txt", "n.7z"])
+
+   def test_a_download_stays_marked_as_one(self):
+      flag = "0083;00000000;Safari;"
+      os.chmod(self.put("Notes/locked.txt", "read only"), 0o444)
+      for name, options in (("one.tar", ()), ("two.7z", ("--format", "7zip"))):
+         with self.subTest(name=name):
+            path = self.tar(name, *options)
+            subprocess.run(["/usr/bin/xattr", "-w", "com.apple.quarantine", flag, path], check=True)
+            self.recipe("unzip-file", source=path)
+            into = os.path.join(self.root, name.split(".")[0], "Notes")
+            self.assertEqual([self.flag(os.path.join(into, inside)) for inside in ("a.txt", "in/b.txt", "locked.txt")], [flag] * 3)
+            self.assertEqual(stat.S_IMODE(os.stat(os.path.join(into, "locked.txt")).st_mode), 0o444)
+
+   def test_a_folder_packed_small_comes_back_the_same(self):
+      source = self.folder_of_two("Notes.v2")
+      result = self.recipe("pack-folder-small", folder=source)
+      self.assertEqual(result["status"], "done", result)
+      self.assertLess(result["mb"], result["was_mb"])
+      os.rename(source, os.path.join(self.root, "kept"))
+      self.assertEqual(self.recipe("unzip-file", source=os.path.join(self.root, "Notes.v2.aar"))["status"], "done")
+      subprocess.run(["/usr/bin/diff", "-r", source, os.path.join(self.root, "kept")], check=True)
+
+   def test_a_packed_folder_that_does_not_match_is_not_kept(self):
+      source = self.folder_of_two()
+      real = archives.run
+
+      def changed_meanwhile(*command, **options):
+         if command[1] == "verify":
+            self.put("Notes/a.txt", "changed")
+
+         return real(*command, **options)
+
+      with mock.patch.object(archives, "run", changed_meanwhile):
+         result = self.recipe("pack-folder-small", folder=source)
+
+      self.assertEqual(result["status"], "not_applied", result)
+      self.assertIn("does not match", result["reason"])
+      self.assertEqual(self.names(), ["Notes/a.txt", "Notes/in/b.txt"])
+
+   def test_only_a_folder_is_packed_small(self):
+      self.assertEqual(self.recipe("pack-folder-small", folder=self.put("a.txt"))["status"], "refused")
+
+
 class LostRowsTest(FileCase):
    def make(self, run, *names):
       for name in names:
@@ -714,6 +944,41 @@ class ReadTest(FileCase):
       self.assertEqual([row["name"] for row in self.recipe("find-big-files", path=self.root, larger_mb="2")["items"]], ["in/big.bin"])
       self.assertEqual(self.recipe("find-recent-files", path=self.root)["count"], 2)
       self.assertEqual(self.recipe("find-duplicate-files", path=self.root)["items"][0]["same"], ["a.txt", "in/b.txt"])
+
+   def test_copies_that_share_their_room_are_not_counted_as_space_to_win(self):
+      first = self.put("a.bin", os.urandom(1000000).hex())
+      self.recipe("copy-file", source=first)
+      shared = self.recipe("find-duplicate-files", path=self.root)
+      self.assertEqual((shared["extra_mb"], shared["frees_at_least_mb"]), (2.0, 0.0), shared)
+
+   def test_the_copy_that_stays_is_not_counted_as_freed(self):
+      text = os.urandom(1000000).hex()
+      self.put("old.bin", text, days=3)
+      self.recipe("copy-file", source=self.put("new.bin", text))
+      result = self.recipe("find-duplicate-files", path=self.root)
+      self.assertEqual((result["extra_mb"], result["frees_at_least_mb"]), (4.0, 0.0), result)
+
+   def test_each_file_is_read_whole_only_once(self):
+      large = "z" * 200000
+      for name, text in (("a", "same"), ("b", "same"), ("c", large), ("d", large), ("e", large[:-1] + "y"), ("alone", "of its size")):
+         self.put(name, text)
+
+      read = []
+      real = files.digest
+      with mock.patch.object(files, "digest", lambda path, limit=None: read.append((os.path.basename(path), limit)) or real(path, limit)):
+         groups, is_cut, unread = files.same_files(self.root)
+
+      self.assertEqual([sorted(map(os.path.basename, group)) for group in groups], [["c", "d"], ["a", "b"]])
+      self.assertEqual(sorted(name for name, limit in read if limit is None), ["a", "b", "c", "d", "e"])
+      self.assertEqual(sorted(name for name, limit in read if limit), ["c", "d", "e"])
+
+   def test_copies_with_room_of_their_own_carry_no_lower_figure(self):
+      text = os.urandom(1000000).hex()
+      for name in ("a.bin", "b.bin"):
+         with open(self.put(name, text), "rb+") as kept:
+            os.fsync(kept.fileno())
+
+      self.assertNotIn("frees_at_least_mb", self.recipe("find-duplicate-files", path=self.root))
 
    def test_a_file_that_will_not_open_is_not_passed_over_in_silence(self):
       self.put("a.txt", "same")
@@ -966,6 +1231,77 @@ class FolderSizeTest(FileCase):
          found = self.sizes()
 
       self.assertEqual((found["status"], found["total_at_least"], found["missing_count"]), ("partial", True, 1))
+
+
+class PackedTest(helper.DataFolder):
+   def setUp(self):
+      super().setUp()
+      self.root = os.path.join(os.path.dirname(os.path.realpath(self.data)), "work")
+      os.makedirs(os.path.join(self.root, "deep"))
+      for name, text in (("deep/other name.txt", "hello"), ("b.txt", "BBBB")):
+         with open(os.path.join(self.root, name), "w") as target:
+            target.write(text)
+
+      self.packed = os.path.join(self.root, "x.zip")
+      with zipfile.ZipFile(self.packed, "w", zipfile.ZIP_DEFLATED) as made:
+         for name, text in (("a.txt", "hello"), ("b.txt", "bbbb"), ("only.txt", "alone in here"), ("__MACOSX/._a.txt", "x"), (".DS_Store", "x"), ("folder/", "")):
+            made.writestr(name, text)
+
+   def compare(self):
+      return registry.respond("run_recipe", {"recipe": "compare-archive", "inputs": json.dumps({"archive": self.packed, "folder": self.root})})[0]
+
+   def test_a_file_counts_as_a_copy_by_its_contents_and_not_its_name(self):
+      found = self.compare()
+      self.assertEqual((found["status"], found["in_the_folder_too"], found["only_in_zip"], found["only_in_zip_count"], found["not_compared"]), ("ok", 1, ["b.txt", "only.txt"], 2, []))
+
+   def test_what_could_not_be_read_is_never_called_a_copy_or_missing(self):
+      with mock.patch.object(files, "HASH_SECONDS", -1):
+         found = self.compare()
+
+      self.assertEqual((found["status"], found["in_the_folder_too"], found["only_in_zip"], found["not_compared"]), ("partial", 0, ["only.txt"], ["a.txt", "b.txt"]))
+
+      with mock.patch.object(files, "WALK_SECONDS", -1):
+         found = self.compare()
+
+      self.assertEqual((found["status"], found["in_the_folder_too"], found["only_in_zip"], found["not_compared_count"]), ("partial", 0, [], 3))
+
+   def test_a_damaged_file_in_the_zip_is_not_compared(self):
+      with open(self.packed, "r+b") as target:
+         target.seek(30 + len("a.txt"))
+         target.write(b"\xff\xff\xff")
+
+      self.assertEqual((self.compare()["not_compared"], self.compare()["status"]), (["a.txt"], "partial"))
+
+   def test_no_file_is_opened_once_the_time_is_over(self):
+      with mock.patch.object(files, "HASH_SECONDS", -1), mock.patch.object(zipfile.ZipFile, "open") as opened:
+         self.assertEqual(self.compare()["not_compared"], ["a.txt", "b.txt"])
+
+      opened.assert_not_called()
+
+   def test_a_zip_that_is_not_here_is_refused_before_it_is_opened(self):
+      link = os.path.join(self.root, "link.zip")
+      os.symlink(self.packed, link)
+      away = mock.Mock(st_mode=stat.S_IFREG | 0o644, st_flags=files.ONLY_IN_ICLOUD)
+      with mock.patch.object(zipfile, "ZipFile") as opened:
+         with self.assertRaisesRegex(files.Refusal, "not a file on this Mac"):
+            files.compare_archive(link, self.root)
+
+         with mock.patch.object(files, "existing", return_value=away), self.assertRaisesRegex(files.Refusal, "only in iCloud"):
+            files.compare_archive(self.packed, self.root)
+
+      opened.assert_not_called()
+
+   def test_a_folder_entry_with_data_in_it_is_not_passed_over(self):
+      with zipfile.ZipFile(self.packed, "w") as made:
+         made.writestr("secret/", "data")
+
+      self.assertEqual(self.compare()["only_in_zip"], ["secret/"])
+
+   def test_another_kind_of_archive_is_refused(self):
+      with open(self.packed, "wb") as target:
+         target.write(b"no zip")
+
+      self.assertEqual(self.compare()["status"], "refused")
 
 
 if __name__ == "__main__":

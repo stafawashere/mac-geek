@@ -11,13 +11,19 @@ CWD_FLAVOR = 9
 CWD_INFO_SIZE = 2352
 CWD_PATH_OFFSET = 152
 PATH_SIZE = 1024
+LARGEST = 3
 
 
 def total(output):
-   """du prints each folder after its children, so a cut-off run still has the finished children."""
+   """du prints each folder after what is inside it, so a cut-off run still has the finished parts. Returns the last size and the sum of the parts, each counted once."""
    rows = [line.split("\t", 1) for line in output.splitlines() if "\t" in line]
+   parts, counted = 0, None
+   for size, path in reversed(rows):
+      is_inside = counted is not None and path.startswith(counted.rstrip("/") + "/")
+      if not is_inside:
+         parts, counted = parts + int(size), path
 
-   return int(rows[-1][0]) if rows else 0, sum(int(row[0]) for row in rows)
+   return int(rows[-1][0]) if rows else 0, parts
 
 
 def measure(path, until):
@@ -25,7 +31,7 @@ def measure(path, until):
    if remaining <= 0:
       return 0, "timed_out"
 
-   command = ["/usr/bin/du", "-xk", "-d", "1", path]
+   command = ["/usr/bin/du", "-xk", "-d", "3", path]
    try:
       done = subprocess.run(command, stdin=subprocess.DEVNULL, capture_output=True, timeout=remaining)
    except subprocess.TimeoutExpired as stopped:
@@ -37,6 +43,27 @@ def measure(path, until):
       return size, "whole"
 
    return size, observe.failure(errors).status
+
+
+def mostly(path, until):
+   """The deepest folder that still holds at least half of what is above it, and the largest ones in it, each with its size. None when it could not be measured to the end."""
+   try:
+      done = subprocess.run(["/usr/bin/du", "-xk", "-d", "4", path], stdin=subprocess.DEVNULL, capture_output=True, timeout=max(until - time.monotonic(), 0))
+   except subprocess.TimeoutExpired:
+      return None
+
+   rows = [line.split("\t", 1) for line in done.stdout.decode("utf-8", "replace").splitlines() if "\t" in line]
+   sizes = {place: int(size) * 1024 for size, place in rows}
+   if path not in sizes:
+      return None
+
+   here = path
+   while True:
+      below = sorted((place for place in sizes if os.path.dirname(place) == here), key=sizes.get, reverse=True)
+      if not below or sizes[below[0]] * 2 < sizes[here]:
+         return (here, sizes[here]), [(place, sizes[place]) for place in below[:LARGEST]]
+
+      here = below[0]
 
 
 def measure_all(paths, seconds):

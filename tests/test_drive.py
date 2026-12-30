@@ -228,6 +228,99 @@ class WaitTest(fixture_app.FixtureCase):
       self.assertEqual(self.call("wait_for", control="textarea:Page", state="has")["status"], "refused")
 
 
+class WaitForAPersonTest(helper.DataFolder):
+   def test_a_code_that_comes_back_at_once_is_refused_and_used_up(self):
+      plan = {"app": "A"}
+      with mock.patch.object(consent, "READING_SECONDS", helper.READING_SECONDS):
+         started = time.time()
+         for waited, is_taken in ((0.4, False), (3, False), (helper.READING_SECONDS, True)):
+            with self.subTest(waited=waited), mock.patch.object(consent.time, "time", return_value=started) as clock:
+               token = consent.preview("press", plan)["confirm"]
+               clock.return_value = started + waited
+               if is_taken:
+                  consent.spend("press", plan, token)
+                  continue
+
+               with self.assertRaises(Refusal) as refused:
+                  consent.spend("press", plan, token)
+
+               self.assertIn("before a person", str(refused.exception))
+               clock.return_value = started + 60
+               with self.assertRaises(Refusal) as again:
+                  consent.spend("press", plan, token)
+
+               self.assertIn("unknown, used", str(again.exception))
+
+   def test_a_command_that_answers_itself_changes_nothing(self):
+      with mock.patch.object(consent, "READING_SECONDS", helper.READING_SECONDS), mock.patch.object(drive, "do_press", side_effect=self.asks) as pressed:
+         asked = registry.respond("press", {"app": "Any", "control": "button:Uninstall"})[0]
+         told = registry.respond("press", {"app": "Any", "control": "button:Uninstall", "confirm": asked["confirm"]})[0]
+
+      self.assertEqual((asked["status"], told["status"], pressed.call_count), ("needs_yes", "refused", 1))
+      self.assertIn("each", asked["several"])
+
+   @staticmethod
+   def asks(is_agreed, **fields):
+      if not is_agreed:
+         raise drive.NeedsYes("press it")
+
+      return {"status": "done"}
+
+
+class EachTest(helper.DataFolder):
+   STEPS = [{"do": "press", "app": "Any", "control": "button:Details for {each}"}, {"do": "press", "app": "Any", "control": "button:Done"}]
+
+   def run_each(self, names, confirm=None, steps=None, results=None, levels=(risk.IRREVERSIBLE, risk.REVERSIBLE)):
+      self.ran = []
+
+      def step(step, level, names, run):
+         self.ran.append((step["control"], level))
+         return dict((results or {}).get(step["control"], {"status": "done"}))
+
+      fields = {"steps": json.dumps(steps or self.STEPS), "each": json.dumps(names), **({"confirm": confirm} if confirm else {})}
+      with mock.patch.object(drive, "weigh", return_value=list(levels)), mock.patch.object(drive, "run_step", side_effect=step):
+         return registry.respond("batch", fields)[0]
+
+   def test_one_yes_covers_every_name_and_nothing_else(self):
+      asked = self.run_each(["One", "Two"])
+      self.assertEqual((asked["status"], asked["for_each"], self.ran), ("needs_yes", ["One", "Two"], []))
+      self.assertEqual(asked["steps"], ["press app=Any control=button:Details for {each}", "press app=Any control=button:Done"])
+      self.assertEqual(asked["cannot_be_undone"], asked["steps"][:1])
+
+      other = self.run_each(["One", "Two", "Three"], asked["confirm"])
+      self.assertEqual((other["status"], self.ran), ("refused", []))
+
+      done = self.run_each(["One", "Two"], asked["confirm"])
+      self.assertEqual((done["status"], done["done_for"], done["of"]), ("done", ["One", "Two"], 2))
+      self.assertEqual(self.ran, [("button:Details for One", risk.IRREVERSIBLE), ("button:Done", risk.REVERSIBLE), ("button:Details for Two", risk.IRREVERSIBLE), ("button:Done", risk.REVERSIBLE)])
+      self.assertEqual(self.run_each(["One", "Two"], asked["confirm"])["status"], "refused")
+
+   def test_the_first_name_that_is_not_proven_ends_the_list(self):
+      reversible = (risk.REVERSIBLE, risk.REVERSIBLE)
+      found = self.run_each(["One", "Two", "Three"], levels=reversible, results={"button:Details for Two": {"status": "not_verified", "undo": "x"}})
+      self.assertEqual((found["status"], found["done_for"], found["stopped_at"], found["not_started"]), ("stopped", ["One"], "Two", ["Three"]))
+      self.assertEqual([row["status"] for row in found["steps"]], ["not_verified"])
+      self.assertTrue(found["undo_all"].startswith("undo change="))
+      self.assertNotIn(("button:Details for Three", risk.REVERSIBLE), self.ran)
+
+   def test_the_whole_list_shares_one_time_limit(self):
+      for seconds, done, stopped, waiting in ((50, [], "One", ["Two", "Three"]), (40, ["One"], None, ["Two", "Three"])):
+         clock = iter(range(0, 100000, seconds))
+         with self.subTest(seconds=seconds), mock.patch.object(drive.time, "monotonic", side_effect=lambda: next(clock)):
+            found = self.run_each(["One", "Two", "Three"], levels=(risk.REVERSIBLE, risk.REVERSIBLE))
+            self.assertEqual((found["status"], found["done_for"], found.get("stopped_at"), found["not_started"]), ("timed_out", done, stopped, waiting))
+
+   def test_lists_that_are_not_clear_are_refused(self):
+      for names in ([], ["One", "one"], ["One", 2], [" "], "One", ["n%d" % number for number in range(drive.EACH_LIMIT + 1)], ["One\u202e"]):
+         self.assertEqual((self.run_each(names)["status"], self.ran), ("refused", []), names)
+
+      self.assertEqual(self.run_each(["One"], steps=self.STEPS[1:])["status"], "refused")
+      self.assertEqual(self.run_each(["One", "Two"], steps=[{**self.STEPS[1], "ask": drive.EACH}])["status"], "refused")
+      alone = registry.respond("batch", {"steps": json.dumps(self.STEPS)})[0]
+      self.assertEqual(alone["status"], "refused")
+      self.assertIn("each=", registry.respond("batch", {})[0]["reason"])
+
+
 class ShowTest(unittest.TestCase):
    APP = apps.App(1, "Any", "test.any", False, False, True)
 
@@ -454,18 +547,72 @@ class GuardTest(helper.DataFolder):
             self.assertEqual(drive.press_risk(app, node), level)
             self.assertEqual(drive.expected_risk({"do": "press", "app": "Any", "control": role}, {"any": "test.app"}, True), level)
 
+   def pressed(self, operation, code, effect, before=(), **fields):
+      app = apps.App(1, "Any", "test.app", False, False, True)
+      node = mock.Mock(element="button", role="button", value=None, is_enabled=True)
+      node.selector.return_value, node.path.return_value = "button:Go", "window:Main > button:Go"
+      with mock.patch.object(apps, "find", return_value=app), mock.patch.object(apps, "drivable", side_effect=lambda one: one), \
+            mock.patch.object(screen, "require_access"), mock.patch.object(drive, "refuse_privacy_pane"), mock.patch.object(drive, "refuse_password_focus"), \
+            mock.patch.object(screen, "find_one", return_value=node), mock.patch.object(screen, "menu_item", return_value=("item", True, False)), \
+            mock.patch.object(native, "attribute", return_value=None), mock.patch.object(drive, "press_risk", return_value=risk.REVERSIBLE), \
+            mock.patch.object(risk, "speaks_english", return_value=True), \
+            mock.patch.object(drive, "Watch", return_value=mock.Mock(before=screen.Reading(list(before), False, 0))), \
+            mock.patch.object(native, "action_names", return_value=["AXPress"]), mock.patch.object(native, "perform", return_value=code), \
+            mock.patch.object(drive, "after_effect", return_value=effect):
+         return registry.respond(operation, {"app": "Any", **fields})[0]
+
+   def test_an_error_from_macos_is_never_told_as_nothing_done(self):
+      nothing, something = {"status": "no_effect_seen", "reason": "Nothing."}, {"status": "done", "changes": {"appeared": ["text:12:01"]}}
+      for operation, fields in (("press", {"control": "button:Go"}), ("choose_menu", {"path": "Edit > Go"})):
+         for effect in (nothing, something):
+            with self.subTest(operation=operation, effect=effect["status"]):
+               result = self.pressed(operation, -25205, effect, **fields)
+               self.assertEqual(result["status"], "not_verified")
+               self.assertIn("may have worked", result["reason"])
+               self.assertEqual(result.get("changes"), effect.get("changes"))
+               self.assertEqual(self.pressed(operation, native.OK, effect, **fields)["status"], effect["status"])
+
+   def test_an_error_from_macos_does_not_outweigh_proof(self):
+      seen = {"status": "done", "until": "gone sheet", "changes": {"went_away": ["sheet"]}}
+      sheet = screen.Node()
+      sheet.element, sheet.parent, sheet.role, sheet.name = "sheet", None, "sheet", ""
+      for operation, fields in (("press", {"control": "button:Go"}), ("choose_menu", {"path": "Edit > Go"})):
+         self.assertEqual(self.pressed(operation, -25205, seen, before=[sheet], until="gone sheet", **fields)["status"], "done")
+         self.assertEqual(self.pressed(operation, -25205, seen, until="gone sheet", **fields)["status"], "not_verified")
+         self.assertEqual(self.pressed(operation, native.OK, seen, until="gone sheet", **fields)["status"], "done")
+
+      self.assertEqual(self.pressed("press", -25205, {"status": "done", "changes": {"app": "Any quit"}}, control="button:Go")["status"], "done")
+
+   def test_a_switch_that_already_stands_as_wanted_is_left_alone(self):
+      app = apps.App(1, "Any", "test.app", False, False, True)
+      node = screen.Node()
+      node.element, node.parent, node.role, node.name, node.is_enabled = "switch", None, "switch", "Live", True
+      for value, until, is_left in ((0, "off switch:Live", True), (1, "on switch:Live", True), (1, "off switch:Live", False), (0, "off switch:Other", False), (0, "gone sheet", False), (0, None, False)):
+         node.value = value
+         with self.subTest(value=value, until=until), mock.patch.object(apps, "find", return_value=app), mock.patch.object(apps, "drivable", side_effect=lambda one: one), \
+               mock.patch.object(screen, "require_access"), mock.patch.object(drive, "refuse_privacy_pane"), mock.patch.object(screen, "find_one", return_value=node), \
+               mock.patch.object(drive, "press_risk", return_value=risk.IRREVERSIBLE), mock.patch.object(drive.actions, "perform") as performed:
+            result = registry.respond("press", {"app": "Any", "control": "switch:Live", **({"until": until} if until else {})})[0]
+            self.assertEqual((result["status"], performed.called), ("already_there" if is_left else "needs_yes", False))
+
+   def test_words_without_a_role_are_a_name_and_ask_like_an_unknown_control(self):
+      self.assertEqual(screen.split("Details for Player"), ("any", "details for player"))
+      self.assertEqual((screen.split("sheet"), screen.split("button:Save As")), (("sheet", None), ("button", "save as")))
+      self.assertEqual(drive.expected_risk({"do": "press", "app": "Any", "control": "Details for Player"}, {"any": "test.app"}, True), risk.IRREVERSIBLE)
+
    def test_menu_commands_stop_while_a_password_field_has_the_keyboard(self):
       app = apps.App(1, "Any", "test.app", False, False, True)
       held = native.make_text("a control")
-      for subrole, status in (("AXSecureTextField", "off_limits"), ("AXSearchField", "failed")):
+      for subrole, status in (("AXSecureTextField", "off_limits"), ("AXSearchField", "not_verified")):
          answers = {"AXFocusedUIElement": held, "AXSubrole": subrole}
          with self.subTest(subrole), mock.patch.object(apps, "find", return_value=app), mock.patch.object(apps, "drivable", side_effect=lambda one: one), \
                mock.patch.object(screen, "require_access"), mock.patch.object(screen, "menu_item", return_value=(held, True, False)), \
                mock.patch.object(native, "application", return_value=held), mock.patch.object(native, "attribute", side_effect=lambda _, name: answers.get(name)), \
                mock.patch.object(risk, "speaks_english", return_value=True), mock.patch.object(drive, "Watch"), \
+               mock.patch.object(drive, "after_effect", return_value={"status": "no_effect_seen"}), \
                mock.patch.object(native, "perform", return_value=-1) as performed:
             result, _ = registry.respond("choose_menu", {"app": "Any", "path": "Edit > Paste"})
-            self.assertEqual((result["status"], performed.called), (status, status == "failed"), result)
+            self.assertEqual((result["status"], performed.called), (status, status == "not_verified"), result)
 
    def test_a_menu_title_is_listed_and_never_opened(self):
       app = apps.App(1, "Any", "test.app", False, False, True)

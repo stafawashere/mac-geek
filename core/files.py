@@ -15,6 +15,8 @@ import time
 import unicodedata
 
 import actions
+import archives
+from diagnosis.shared import SHARED_BELOW, private_size
 from observe import Unread, run
 from store import Refusal, is_readable
 
@@ -22,6 +24,7 @@ SHOWN = 25
 ROW_LIMIT = 60
 WALK_SECONDS = 8
 HASH_SECONDS = 25
+START_BYTES = 65536
 EXCLUSIVE = 0x00000004
 PACKAGES = (".app", ".photoslibrary", ".musiclibrary", ".tvlibrary", ".bundle", ".framework", ".xcodeproj", ".logicx", ".fcpbundle", ".imovielibrary", ".rtfd", ".pages", ".numbers", ".key", ".band", ".sparsebundle", ".xcworkspace", ".scptd", ".workflow")
 GROUPS = {
@@ -287,8 +290,6 @@ def make_folder(what):
 
 MAKERS = {
    "copy": lambda source, target, extra: ("/bin/cp", "-Rpc", source, target),
-   "zip": lambda source, target, extra: ("/usr/bin/ditto", "-c", "-k", "--sequesterRsrc", *(["--keepParent"] if os.path.isdir(source) else []), source, target),
-   "unzip": lambda source, target, extra: ("/usr/bin/ditto", "-x", "-k", source, target),
    "picture": lambda source, target, extra: ("/usr/bin/sips", "-s", "format", extra, source, "--out", target),
    "resize": lambda source, target, extra: ("/usr/bin/sips", "-Z", extra, source, "--out", target),
    "text": lambda source, target, extra: ("/usr/bin/textutil", "-convert", extra, source, "-output", target),
@@ -304,7 +305,11 @@ def make_file(what):
    can_be_hidden = what["maker"] != "screen"
    temporary = os.path.join(parent, ("." if can_be_hidden else "") + "mac-geek-" + secrets.token_hex(4) + os.path.splitext(name)[1])
    try:
-      run(*MAKERS[what["maker"]](what["source"], temporary, what.get("extra")), seconds=60)
+      if what["maker"] in archives.MAKERS:
+         what["doubt"] = archives.MAKERS[what["maker"]](what["source"], temporary)
+      else:
+         run(*MAKERS[what["maker"]](what["source"], temporary, what.get("extra")), seconds=archives.MAKE_SECONDS)
+
       if details(temporary) is None:
          raise Refusal("failed", "The new file was not made.")
 
@@ -324,7 +329,18 @@ def discard(path):
    """Remove a half-made file of our own."""
    import shutil
 
-   shutil.rmtree(path) if os.path.isdir(path) and not os.path.islink(path) else os.unlink(path)
+   if os.path.islink(path) or not os.path.isdir(path):
+      os.unlink(path)
+      return
+
+   os.chmod(path, stat.S_IRWXU)
+   for parent, folders, _ in os.walk(path):
+      for name in folders:
+         inside = os.path.join(parent, name)
+         if not os.path.islink(inside):
+            os.chmod(inside, stat.S_IRWXU)
+
+   shutil.rmtree(path)
 
 
 # Plans: lists of moves that are shown before anything happens
@@ -735,7 +751,10 @@ def make(maker, source, extra=None, target=None, run_id=""):
    """Make a new file from an old one, next to it unless a folder is named. The old one stays as it is."""
    found = place(source)
    kind = existing(found).st_mode
-   is_folder_allowed = maker in ("copy", "zip")
+   is_folder_allowed = maker in ("copy", "zip", "pack")
+   if maker == "pack" and not stat.S_ISDIR(kind):
+      raise Refusal("refused", shown(found, 200) + " is not a folder. zip-file packs a single file.")
+
    if stat.S_ISLNK(kind) or (stat.S_ISDIR(kind) and not is_folder_allowed):
       raise Refusal("refused", shown(found, 200) + " is not a file that can be used for this.")
 
@@ -743,7 +762,8 @@ def make(maker, source, extra=None, target=None, run_id=""):
    names = {
       "copy": base + (" copy" if target is None else "") + ending,
       "zip": base + ".zip",
-      "unzip": base,
+      "unzip": archives.name_inside(os.path.basename(found)),
+      "pack": os.path.basename(found) + ".aar",
       "resize": "%s %s%s" % (base, extra, ending),
       "picture": base + "." + ENDINGS.get(extra, extra or ""),
       "text": base + "." + (extra or ""),
@@ -753,7 +773,15 @@ def make(maker, source, extra=None, target=None, run_id=""):
    into = folder(target) if target else os.path.dirname(found)
    path = free_name(into, names[maker])
    what = {"path": path, "source": found, "maker": maker, "extra": extra, "mark": None}
+   doubt = archives.doubt(found) if maker == "unzip" else None
+   was = archives.size(found) if maker == "pack" else None
    result = actions.perform("made", what, "Make " + shown(os.path.basename(path)), run_id)
+   doubt = doubt or what.get("doubt")
+   if doubt and result["status"] == "done":
+      result["doubt"] = doubt
+
+   if maker == "pack" and result["status"] == "done":
+      result.update(was_mb=round(was / 1e6, 2), mb=round(what["mark"][2] / 1e6, 2))
 
    return {**result, "made": shown(path, 300)}
 
@@ -880,14 +908,14 @@ def same_files(parent):
 
    groups = []
    for size in sorted(sizes, reverse=True):
-      items = sizes[size]
-      for limit in (65536, None):
-         items = [item for group in alike(items, limit, unread) for item in group] if len(items) > 1 else []
+      found = [sizes[size]] if len(sizes[size]) > 1 else []
+      for limit in (START_BYTES, None) if size > START_BYTES else (None,):
+         found = [group for items in found for group in alike(items, limit, unread)]
 
       if time.monotonic() > give_up:
          return groups, True, unread
 
-      groups += [[path for _, path, _ in sorted(group)] for group in alike(items, None, unread)] if items else []
+      groups += [[path for _, path, _ in sorted(group)] for group in found]
 
    return groups, is_cut, unread
 
@@ -910,10 +938,21 @@ def duplicates(path):
    rows = [{"mb": round(os.lstat(group[0]).st_size / 1e6, 1), "same": [shown(os.path.relpath(item, parent), 100) for item in group[:4]]} for group in groups[:12]]
    extra = sum(os.lstat(group[0]).st_size * (len(group) - 1) for group in groups)
    result = {"status": "partial" if is_cut else "ok", "folder": shown(parent, 200), "groups": len(groups), "extra_mb": round(extra / 1e6, 1), "items": rows}
+   freed = freed_by_extras(groups)
+   if freed is not None and freed < extra * SHARED_BELOW:
+      result.update(frees_at_least_mb=round(freed / 1e6, 1), note="frees_at_least_mb is what removing the extras gives back at least. Copies on one disk can share their room.")
+
    if is_cut:
       result["missing"] = ["files that could not be read or did not fit in the time"]
 
    return bounded(result, len(groups) - len(rows))
+
+
+def freed_by_extras(groups):
+   """The least that removing every copy but the oldest gives back, or None when macOS did not say."""
+   sizes = [private_size(library, path) for group in groups for path in group[1:]]
+
+   return None if None in sizes else sum(sizes)
 
 
 def about(path):
@@ -933,6 +972,19 @@ def day(seconds):
    return datetime.datetime.fromtimestamp(seconds).strftime("%Y-%m-%d %H:%M")
 
 
+def same_bytes(first, second, give_up):
+   """Whether two open files hold the same, or None when there was no time to tell."""
+   while time.monotonic() < give_up:
+      part = first.read(1 << 20)
+      if part != second.read(1 << 20):
+         return False
+
+      if not part:
+         return True
+
+   return None
+
+
 def difference(one, two, give_up):
    """How two files with one name differ, or None when every byte is the same."""
    facts = [entry.stat(follow_symlinks=False) for entry in (one, two)]
@@ -944,17 +996,11 @@ def difference(one, two, give_up):
 
    try:
       with open(one.path, "rb") as first, open(two.path, "rb") as second:
-         while time.monotonic() < give_up:
-            part = first.read(1 << 20)
-            if part != second.read(1 << 20):
-               return "different_contents"
-
-            if not part:
-               return None
+         is_same = same_bytes(first, second, give_up)
    except OSError:
-      pass
+      is_same = None
 
-   return "not_compared"
+   return {True: None, False: "different_contents", None: "not_compared"}[is_same]
 
 
 def compare(first, second):
@@ -995,6 +1041,85 @@ def compare(first, second):
    return result
 
 
+def packed_files(opened):
+   """The files a person put into a zip, without what macOS adds. A folder that holds data is odd and counts as a file."""
+   listed = [item for item in opened.infolist() if not item.is_dir() or item.file_size]
+
+   return [item for item in listed if not item.filename.startswith("__MACOSX/") and os.path.basename(item.filename) != ".DS_Store"]
+
+
+
+def compare_archive(archive, path):
+   """Which files in a zip are also in a folder, by their contents and wherever they lie, so a copy can be told from the only one."""
+   import lzma
+   import zipfile
+   import zlib
+
+   packed = place(archive)
+   facts = existing(packed)
+   if not stat.S_ISREG(facts.st_mode) or facts.st_flags & ONLY_IN_ICLOUD:
+      raise Refusal("refused", "That is not a file on this Mac. A zip that is only in iCloud has to be downloaded in Finder first.")
+
+   parent = folder(path)
+   try:
+      opened = zipfile.ZipFile(packed)
+   except (OSError, ValueError, NotImplementedError, zipfile.BadZipFile):
+      raise Refusal("refused", "Only a zip that opens can be compared. Open any other archive with unzip-file and use compare-folders.") from None
+
+   sizes, is_cut = collections.defaultdict(list), False
+   for entry in every_file(parent):
+      if entry is None:
+         is_cut = True
+      elif entry.path != packed:
+         sizes[entry.stat(follow_symlinks=False).st_size].append(entry)
+
+   give_up = time.monotonic() + HASH_SECONDS
+   same, lists = 0, {"only_in_zip": [], "not_compared": []}
+   with opened:
+      for item in packed_files(opened):
+         verdicts = []
+         is_link = stat.S_ISLNK(item.external_attr >> 16)
+         for entry in [] if is_link else sizes[item.file_size]:
+            is_late = time.monotonic() > give_up
+            if is_late or entry.stat(follow_symlinks=False).st_flags & ONLY_IN_ICLOUD:
+               verdicts.append(None)
+            else:
+               try:
+                  with opened.open(item) as first, open(entry.path, "rb") as second:
+                     verdicts.append(same_bytes(first, second, give_up))
+               except (OSError, RuntimeError, NotImplementedError, EOFError, zlib.error, lzma.LZMAError, zipfile.BadZipFile):
+                  verdicts.append(None)
+
+            if is_late or verdicts[-1]:
+               break
+
+         if verdicts and verdicts[-1]:
+            same += 1
+         else:
+            lists["not_compared" if is_link or is_cut or None in verdicts else "only_in_zip"].append(item.filename)
+
+   is_whole = not is_cut and not lists["not_compared"]
+   result = {"status": "ok" if is_whole else "partial", "in_the_folder_too": same, "covers": "Files with the same contents under any name. Hidden files in the folder and the insides of apps and libraries were not looked at, so such a file counts as only in the zip."}
+   if not is_whole:
+      result["missing"] = ["files that could not be read or did not fit in the time"]
+
+   for name, rows in lists.items():
+      result[name + "_count"] = len(rows)
+      result[name] = [shown(item, 100) for item in sorted(rows)[:12]]
+
+   return result
+
+
+def simulators():
+   from diagnosis import places
+   from observe import Unread
+
+   try:
+      return places.inside_simulators()
+   except Unread as error:
+      raise Refusal(error.status, "Xcode did not list the simulators.") from None
+
+
 def unused_apps(days):
    from diagnosis import software
 
@@ -1013,4 +1138,4 @@ def folder_sizes(path):
    return sizes.folder_sizes(path)
 
 
-READS = {"sizes": folder_sizes, "list": list_folder, "search": search, "duplicates": duplicates, "about": about, "compare": compare, "unused_apps": unused_apps, "photo_audit": photo_audit}
+READS = {"sizes": folder_sizes, "list": list_folder, "search": search, "duplicates": duplicates, "about": about, "compare": compare, "compare_archive": compare_archive, "simulators": simulators, "unused_apps": unused_apps, "photo_audit": photo_audit}

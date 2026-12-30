@@ -1,7 +1,6 @@
 """Preview, apply and undo one setting. A journal row is saved before every write, so an interruption can be settled."""
-import secrets
-import time
 
+import time
 import preferences
 import sessions
 from store import Refusal, Store
@@ -144,6 +143,8 @@ def apply(setting, value, expect):
 
       if status:
          return {"status": status, "setting": setting, "current": current}
+
+      import secrets
 
       row = {
          "id": secrets.token_hex(4),

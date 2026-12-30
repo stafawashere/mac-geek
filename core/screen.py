@@ -284,8 +284,9 @@ def matches_top(element, wanted):
 
 
 def split(selector):
-   """button:Save becomes its role and name. A role alone means the only control of that kind."""
-   role, has_name, name = selector.partition(":")
+   """button:Save becomes its role and name. A role alone means the only control of that kind, and no role has a space in it, so such words are a name."""
+   is_only_a_name = ":" not in selector and " " in selector.strip()
+   role, has_name, name = ("any", True, selector) if is_only_a_name else selector.partition(":")
 
    return role.strip().lower(), normal(name) if has_name else None
 

@@ -18,6 +18,9 @@ from store import Refusal
 EFFECT_SECONDS = 2
 PAUSE = 0.04
 STEP_LIMIT = 40
+EACH_LIMIT = 40
+EACH = "{each}"
+SEVERAL = "For the same change in several places, batch with each=[...] asks once for the whole list."
 KEY_TRIES = 3
 STEP_CHANGES = 3
 BATCH_SECONDS = 90
@@ -425,23 +428,55 @@ def do_press(app, control, within=None, until=None, names=None, is_agreed=False,
    if not node.is_enabled:
       raise Refusal("disabled", node.path() + " is greyed out.")
 
+   is_toggle = node.role in toggles.ROLES and node.value in (0, 1)
+   if is_toggle and until and stands_so(node, until, names):
+      return {"status": "already_there", "control": node.path(), "until": until}
+
    level = press_risk(found, node)
    ask(level, is_agreed, "press " + node.path() + " in " + found.name)
 
    watch = Watch(found, node)
-   is_toggle = node.role in toggles.ROLES and node.value in (0, 1)
    if is_toggle:
       result = actions.perform("toggle", toggles.plan(found, node), "Switch " + node.selector() + " in " + found.name, run)
       return {**result, "risk": level, "changes": watch.changes(screen.around(found, watch.focus, watch.known))}
 
-   send_press(found, node)
-   result = after_effect(watch, until, names)
+   code = send_press(found, node)
+   result = doubted(after_effect(watch, until, names), code, node.selector(), watch, until, names)
 
    return {**result, "pressed": node.path(), "risk": level}
 
 
+def stands_so(node, until, names):
+   """Whether a switch already has the state that is wanted of it, so that pressing it would undo that."""
+   state, control = condition(until)
+   is_about_it = state in ("on", "off") and screen.matches(node, resolve(control, names))
+
+   return is_about_it and (node.value == 1) == (state == "on")
+
+
+def held_before(watch, until, names):
+   state, control = condition(until)
+
+   return is_met(watch.before, state, resolve(control, names), [])
+
+
+def doubted(result, code, shown, watch, until, names):
+   """An app can answer with an error to a press that worked, as when macOS asks for a password next. Then only the end of the app or a condition that did not hold before is proof."""
+   if code in (native.OK, native.CANNOT_COMPLETE):
+      return result
+
+   has_quit = "app" in result.get("changes", ())
+   is_proven = result["status"] == "done" and (has_quit or (until and held_before(watch, until, names) is False))
+   if is_proven:
+      return result
+
+   reason = "macOS answered %s to %s. It may have worked all the same, as when macOS asks for a password next. Look before doing it again." % (code, shown)
+
+   return {**result, "status": "not_verified", "reason": reason}
+
+
 def send_press(app, node):
-   """A press that opens a dialog can answer late, so a slow answer is settled by what the app shows next."""
+   """Press and return what macOS answered. The answer settles nothing alone, because a press that opens a dialog can answer late or with an error."""
    offered = native.action_names(node.element)
    action = next((name for name in ("AXPress", "AXPick", "AXConfirm", "AXOpen") if name in offered), None)
    if action:
@@ -454,10 +489,9 @@ def send_press(app, node):
       import companion
 
       companion.click(app, node)
-      return
+      code = native.OK
 
-   if code not in (native.OK, native.CANNOT_COMPLETE):
-      raise Refusal("failed", "macOS answered " + str(code) + " when " + node.selector() + " was pressed. Nothing was done.")
+   return code
 
 
 def press_with_events(app, kind, value, inside, until, names, is_agreed):
@@ -503,10 +537,7 @@ def do_menu(app, path, until=None, names=None, is_agreed=False, run=""):
    refuse_password_focus(found)
    watch = Watch(found, tick=lambda: tick_of(found, titles))
    code = native.perform(element, "AXPress")
-   if code not in (native.OK, native.CANNOT_COMPLETE):
-      raise Refusal("failed", "macOS answered " + str(code) + " when " + shown + " was chosen. Nothing was done.")
-
-   result = after_effect(watch, until, names)
+   result = doubted(after_effect(watch, until, names), code, shown, watch, until, names)
 
    return {**result, "chose": shown, "risk": level}
 
@@ -589,7 +620,7 @@ def alone(operation, action, confirm, **fields):
    try:
       return action(is_agreed=bool(confirm), **fields)
    except NeedsYes as error:
-      return consent.preview(operation, plan, risk=risk.IRREVERSIBLE, will=error.what)
+      return consent.preview(operation, plan, risk=risk.IRREVERSIBLE, will=error.what, several=SEVERAL)
 
 
 def press(app, control, within=None, until=None, confirm=None):
@@ -694,13 +725,38 @@ def weigh(steps):
    return [expected_risk(step, listed, speaks_english) for step in steps]
 
 
-def batch(steps, confirm=None):
+def names_of(each):
+   """The names a list of steps is repeated for. A name written twice would switch something on and off again."""
+   try:
+      names = json.loads(each)
+   except ValueError:
+      names = None
+
+   is_list = isinstance(names, list) and 0 < len(names) <= EACH_LIMIT and all(isinstance(name, str) and name.strip() for name in names)
+   if not is_list or len({screen.normal(name) for name in names}) != len(names):
+      raise Refusal("refused", "each must be a JSON list of 1 to %d different names." % EACH_LIMIT)
+
+   return names
+
+
+def filled(steps, name):
+   return [{field: value.replace(EACH, name) if isinstance(value, str) else value for field, value in step.items()} for step in steps]
+
+
+def batch(steps, each=None, confirm=None):
    try:
       listed = json.loads(steps)
    except ValueError:
       raise Refusal("refused", "steps must be JSON, such as [{\"do\":\"open_app\",\"app\":\"TextEdit\"}].") from None
 
    check_steps(listed)
+   uses_each = any(EACH in str(value) for step in listed for field, value in step.items() if field not in ("do", "as", "ask"))
+   if uses_each != (each is not None):
+      raise Refusal("refused", "%s in a step and the list in each go together." % EACH)
+
+   if each is not None:
+      return batch_each(listed, names_of(each), confirm)
+
    levels = weigh(listed)
    if confirm:
       consent.spend("batch", listed, confirm)
@@ -711,10 +767,44 @@ def batch(steps, confirm=None):
    return carry_out(listed, levels, actions.new_run())
 
 
-def carry_out(steps, levels, run, names=None):
+def batch_each(steps, names, confirm):
+   """Run the same steps for every name after one yes. It stops at the first name that is not proven, because the app may then stand anywhere."""
+   rounds = [filled(steps, name) for name in names]
+   for listed in rounds:
+      check_steps(listed)
+
+   levels = [weigh(listed) for listed in rounds]
+   plan = {"each": names, "steps": steps}
+   if confirm:
+      consent.spend("batch", plan, confirm)
+   elif any(risk.IRREVERSIBLE in row for row in levels):
+      final = [told(step) for index, step in enumerate(steps) if any(row[index] == risk.IRREVERSIBLE for row in levels)]
+      return consent.preview("batch", plan, risk=risk.IRREVERSIBLE, for_each=names, steps=[told(step) for step in steps], cannot_be_undone=final)
+
+   run, started = actions.new_run(), time.monotonic()
+   result = {"status": "done", "done_for": [], "of": len(names)}
+   for index, (name, listed, row) in enumerate(zip(names, rounds, levels)):
+      found = carry_out(listed, row, run, started=started)
+      if "undo_all" in found:
+         result["undo_all"] = found["undo_all"]
+
+      if found["status"] != "done":
+         has_begun = found["steps"][0]["status"] != "not_started"
+         result.update(status=found["status"], not_started=names[index + has_begun :])
+         if has_begun:
+            result.update(stopped_at=name, steps=found["steps"])
+
+         break
+
+      result["done_for"].append(name)
+
+   return {**result, "ms": round((time.monotonic() - started) * 1000)}
+
+
+def carry_out(steps, levels, run, names=None, started=None):
    """Run the steps in order and stop at the first one that is not proven."""
    names = {} if names is None else names
-   started = time.monotonic()
+   started = time.monotonic() if started is None else started
    done = []
    status = "done"
 

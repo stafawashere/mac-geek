@@ -22,7 +22,7 @@ KINDS = {
 def apps():
    versions = {}
    for app in software.installed():
-      versions.setdefault(label(app["_name"]), []).append(label(app.get("version") or "unknown", 24))
+      versions.setdefault(label(app["name"]), []).append(label(app["version"] or "unknown", 24))
 
    return {"apps": {name: " and ".join(sorted(found)) for name, found in versions.items()}}
 
